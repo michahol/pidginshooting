@@ -278,6 +278,17 @@ body.play{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 .key,.sug,.kpop{font-family:Roboto,"Google Sans",system-ui,sans-serif}
 .tw{border-bottom:2px dotted var(--acc);cursor:pointer}.tw.seen{background:#ffd23f55;border-radius:4px}
 </style>
+<style>
+/* passage, answer and buttons always sit together above the phone keyboard */
+.askv{top:0;bottom:auto}
+.askv .apass{flex:1 1 0;min-height:56px}
+body.typing .apass .note{display:none}
+body.typing .ansbox{height:calc(2 * 1.35em + 18px)}
+body.typing .atop .clock{margin-top:2px}
+body.typing .askv{gap:5px}
+body.typing .abtns .btn{min-height:38px;padding:4px 10px}
+html,body{overscroll-behavior:none}
+</style>
 <script>
 {
 /* ================== Pidgin → English word map ================== */
@@ -1114,9 +1125,22 @@ function keyboard(kbEl,onChange,predict,onGo){const S={text:'',layer:'',shift:tr
 /* ---------- answer box: the phone's own keyboard (Gboard etc.) or the built-in one ---------- */
 let NATIVEKB=store.nativekb!==false,vvOff=null;
 function vvStop(){if(vvOff)vvOff()}
-function vvStart(onSize){vvStop();const v=window.visualViewport;if(!v)return;
-  const f=()=>{const el=document.querySelector('.askv');if(!el)return;el.style.height=v.height+'px';el.style.top=v.offsetTop+'px';if(window.scrollY)scrollTo(0,0);if(onSize)onSize()};
-  v.addEventListener('resize',f);v.addEventListener('scroll',f);vvOff=()=>{v.removeEventListener('resize',f);v.removeEventListener('scroll',f);vvOff=null};f()}
+let vvRefresh=()=>{};
+function vvStart(onSize){vvStop();const v=window.visualViewport;const coarse=matchMedia('(pointer:coarse)').matches;const baseH=Math.max(innerHeight,vvStart.base||0);vvStart.base=baseH;
+  const f=()=>{const el=document.querySelector('.askv');if(!el)return;const ta=document.getElementById('ta');const typing=!!ta&&document.activeElement===ta;
+    document.body.classList.toggle('typing',typing);
+    let h=v?v.height:innerHeight,top=v?v.offsetTop:0;
+    /* Inside some viewers (and some browsers) the keyboard is not reported: reserve room for it ourselves */
+    if(typing&&coarse&&h>innerHeight*.8&&innerHeight>baseH*.8){h=innerHeight-Math.min(380,Math.max(250,innerHeight*.44));top=0}
+    el.style.height=h+'px';el.style.top=top+'px';
+    if(window.scrollY||document.documentElement.scrollTop){scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}
+    if(onSize)onSize()};
+  const later=()=>{f();setTimeout(f,80);setTimeout(f,350);setTimeout(f,700)};
+  const ta=document.getElementById('ta');if(ta){ta.addEventListener('focus',later);ta.addEventListener('blur',later)}
+  const sc=()=>{if(document.body.classList.contains('play')&&(window.scrollY||document.documentElement.scrollTop))scrollTo(0,0)};addEventListener('scroll',sc,{passive:true});
+  if(v){v.addEventListener('resize',f);v.addEventListener('scroll',f)}addEventListener('resize',f);
+  vvRefresh=later;
+  vvOff=()=>{if(v){v.removeEventListener('resize',f);v.removeEventListener('scroll',f)}removeEventListener('resize',f);removeEventListener('scroll',sc);if(ta){ta.removeEventListener('focus',later);ta.removeEventListener('blur',later)}document.body.classList.remove('typing');vvRefresh=()=>{};vvOff=null};f()}
 const ansHTML=()=>NATIVEKB?`<div class="ansbox nat" id="ans"><textarea id="ta" rows="3" aria-label="Your English translation" placeholder="Tap here and say it your own way, in English…" enterkeyhint="send" autocapitalize="sentences" autocorrect="on" autocomplete="off" spellcheck="true"></textarea></div>`:`<div class="ansbox" id="ans" role="textbox" aria-label="Your English translation" aria-live="polite"><span class="ph">Say it your own way, in English…</span><span class="tx"></span><i class="caret"></i></div>`;
 const kbHTML=()=>NATIVEKB?'':'<div class="kb" id="kb"></div>';
 function answerKit(root,o){const box=root.querySelector('#ans');
