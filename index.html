@@ -54,7 +54,7 @@ textarea{width:100%;min-height:120px;font-size:17px;padding:12px 14px;border:3px
 <div class="wrap">
   <header class="top">
     <h1 class="logo"><span class="lt">Pidgin Shooting</span><small>Lads on tour, Lagos to Accra. Sun, surf, Pidgin and pigeons</small></h1>
-    <div class="hdr"><span id="khead"></span><div class="scores" id="scores"></div><button class="btn ghost mus" id="mus" aria-pressed="false">Music: off</button></div>
+    <div class="hdr"><div class="scores" id="scores"></div><button class="btn ghost mus" id="mus" aria-pressed="false">Music: off</button></div>
   </header>
   <main id="app"></main>
 </div>
@@ -773,15 +773,11 @@ const PKEYS=PKEYS_RAW.map(p=>p.map(([en,id,wd])=>({en,ideas:id.split(';').map(x=
 const PR_SENTS=(()=>{const out=[];PRACTICE.forEach((p,i)=>{const ss=[...splitS(p),PRACTICE3[i]];ss.forEach((t,j)=>out.push({t,key:PKEYS[i]&&PKEYS[i][j]}))});return out})();
 function practiceFor(){const used=new Set(G.usedTexts||[]);const D=ACT();let c=PR_SENTS.filter(x=>!used.has(x.t)&&sentScore(x.t,D,used)>=0);if(!c.length)c=PR_SENTS.filter(x=>!used.has(x.t));if(!c.length)c=PR_SENTS;
   const x=c[Math.random()*c.length|0];(G.usedTexts=G.usedTexts||[]).push(x.t);return {text:x.t,title:'Practice passage',url:'https://www.bbc.com/pidgin',live:false,key:x.key}}
-/* answer keys for live stories, written once per story by the Worker and cached */
-const KEYS=new Map();
-function fetchKey(url){if(KEYS.has(url))return KEYS.get(url);const p=(async()=>{try{const r=await tfetch((window.HELPER||apiBase())+'/key?url='+encodeURIComponent(url),{},25000);if(!r.ok)return null;const d=await r.json();
-    const m=new Map();(d.sents||[]).forEach((t,i)=>{if(d.keys&&d.keys[i])m.set(t,d.keys[i])});return m}catch(e){return null}})();KEYS.set(url,p);return p}
 const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 /* ---------- passages ---------- */
 async function fetchPassage(){const pp=takePool();if(pp)return pp;if(G.live){if(!G.urls.length&&!G.triedList){G.triedList=true;try{G.urls=await articleList()}catch(e){}}let tries=0;while(G.urls.length&&tries<6){const url=G.urls.shift();tries++;try{const p=passageFrom(await grab(url),1);if(p&&sentScore(p.text,ACT(),new Set())>=0)return {...p,url,live:true}}catch(e){}}}
   const pr=practiceFor();save();return pr}
-async function makeRound(){const p=await fetchPassage();if(p.live&&!p.key){const m=await within(fetchKey(p.url),9000);p.key=m&&m.get(p.text)||null}p.an=await analyze(p.text,p.key);p.limit=timeFor(p.text);return p}
+async function makeRound(){const p=await fetchPassage();p.an=await analyze(p.text,p.key);p.limit=timeFor(p.text);return p}
 function prefetch(){while(G.queue.length<3)G.queue.push(makeRound())}
 
 /* ---------- scoring ---------- */
@@ -983,7 +979,6 @@ function lobby(){ON.screen='lobby';unplay();renderDuoScores();const isHost=ON.ho
 async function startOnline(){haptic();const b=app.querySelector('#go');if(b){b.disabled=true;b.textContent='Loading tori…'}
   await warmPool();if(POOL.length<10){poolP=null;await warmPool()}
   setAct(G.diff);G.usedTexts=[];const ps=[];for(let i=0;i<10;i++){const x=takePool()||practiceFor();ps.push({text:x.text,title:x.title,url:x.url,key:x.key||null})}
-  if(b)b.textContent='Writing answer keys…';await Promise.all(ps.map(async x=>{if(!x.key&&x.url!=='https://www.bbc.com/pidgin'){const m=await within(fetchKey(x.url),12000);x.key=m&&m.get(x.text)||null}}));
   save();osend({t:'start',passages:ps,diff:G.diff})}
 function leave(){ON.bye=true;try{ON.ws&&ON.ws.close()}catch(e){}sessionStorage.removeItem('ps-pid-'+ON.code);banner('');history.replaceState(null,'',location.pathname);home()}
 
@@ -1073,26 +1068,17 @@ const FX=(()=>{if(RM)return {splash(){},};const c=document.createElement('canvas
   return {splash(n=26){for(let i=0;i<n;i++)add(Math.random()*W,Math.random()*H,3+Math.random()*Math.random()*26,6+Math.random()*6)}}})();
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn,.mode');if(!b||!SOUND)return;try{const a=AC(),t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.setValueAtTime(660,t);o.frequency.exponentialRampToValueAtTime(1320,t+.06);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.1)}catch(x){}});
 
-/* ---------- answer-key meter: always visible, tap for the explanation ---------- */
-const KB={n:null,cap:25,ai:false,known:false};
-async function refreshBudget(){try{const r=await tfetch((window.HELPER||apiBase())+'/health',{cache:'no-store'},6000);const d=await r.json();if(d&&d.keyCap){KB.cap=d.keyCap;KB.n=d.keysToday;KB.ai=!!d.keys;KB.known=true}}catch(e){KB.known=false}paintBudget()}
-const resetLocal=()=>{const n=new Date();return new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1)).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
-function budgetState(){if(!KB.known||!KB.ai||KB.n==null)return {cls:'off',txt:'Keys: offline'};const left=KB.cap-KB.n;
-  if(left<=0)return {cls:'full',txt:`Keys ${KB.n}/${KB.cap} · cap reached`};if(left<=5)return {cls:'warn',txt:`Keys ${KB.n}/${KB.cap} · only ${left} left`};return {cls:'ok',txt:`Keys ${KB.n}/${KB.cap}`}}
-function budgetChip(judge){const b=budgetState();const j=judge===undefined?'':judge?' · Smart judge':' · Basic judge';return `<button type="button" class="kmeter ${b.cls}" data-kmeter aria-label="Answer keys used today: ${esc(b.txt)}. Tap for details">${esc(b.txt+j)}</button>`}
-function paintBudget(){document.querySelectorAll('[data-kmeter]').forEach(el=>{const j=el.textContent.includes('Smart judge')?true:el.textContent.includes('Basic judge')?false:undefined;const tmp=document.createElement('div');tmp.innerHTML=budgetChip(j);const n=tmp.firstChild;el.className=n.className;el.textContent=n.textContent;el.setAttribute('aria-label',n.getAttribute('aria-label'))});
-  const h=document.getElementById('khead');if(h&&!h.querySelector('[data-kmeter]'))h.innerHTML=budgetChip()}
-function budgetNote(){let el=document.getElementById('knote');if(el){el.remove();return}el=document.createElement('div');el.id='knote';el.className='knote';el.setAttribute('role','dialog');el.setAttribute('aria-label','About answer keys');
-  const b=budgetState();
-  el.innerHTML=`<b>Answer keys: ${esc(b.txt)}</b>
-  <p>Each new BBC story gets an <b>answer key</b>: an English translation and its main points, written once by AI and then shared by every player for a week. That's what lets the <b>Smart judge</b> mark your answer on its meaning, whatever words you use.</p>
-  <p>To stay inside Cloudflare's free AI allowance, only <b>${KB.cap} new keys a day</b> are written. When the cap is reached, new stories use the <b>Basic judge</b>, which matches words instead of meaning. Stories that already have a key keep using the Smart judge.</p>
-  <p>The count resets at <b>${esc(resetLocal())}</b> your time (midnight UTC). Practice sentences always have hand-written keys.</p>
+/* ---------- judge chip: which judge marks this sentence (no AI anywhere) ---------- */
+function budgetChip(judge){if(judge===undefined)return '';return `<button type="button" class="kmeter ${judge?'ok':'off'}" data-kmeter aria-label="${judge?'Smart judge':'Basic judge'}. Tap for details">${judge?'Smart judge':'Basic judge'}</button>`}
+function refreshBudget(){}
+function budgetNote(){let el=document.getElementById('knote');if(el){el.remove();return}el=document.createElement('div');el.id='knote';el.className='knote';el.setAttribute('role','dialog');el.setAttribute('aria-label','About the judges');
+  el.innerHTML=`<b>How your answer is marked</b>
+  <p><b>Smart judge:</b> this sentence has a hand-written answer key listing its main points and many ways to say each one, so you're marked on meaning, in any word order.</p>
+  <p><b>Basic judge:</b> live BBC sentences don't have a key, so the game checks your answer against the sentence's important words and their meanings instead. Synonyms and typos still count, but an unusual rewording can miss points.</p>
+  <p>Everything is checked on your phone. No AI is used, so nothing costs anything.</p>
   <button type="button" class="btn ghost" id="kclose">Got it</button>`;
   document.body.append(el);el.querySelector('#kclose').onclick=()=>el.remove()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-kmeter]')){haptic(10);budgetNote()}});
-setInterval(()=>{if(!document.hidden)refreshBudget()},60000);
-
 /* ---------- 3D cutscene between answering and results ---------- */
 let hudEl=null;
 function hud(t){if(!hudEl){hudEl=document.createElement('div');hudEl.className='hud3d';hudEl.setAttribute('aria-live','polite');document.body.append(hudEl)}hudEl.innerHTML='';const b=document.createElement('b');b.textContent=t;hudEl.append(b);hudEl.classList.remove('pop');void hudEl.offsetWidth;hudEl.classList.add('pop')}
