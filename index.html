@@ -141,6 +141,38 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:46px;pointe
 .boat{animation:bob 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes bob{50%{transform:translateY(2px) rotate(-2deg)}}
 </style>
 
+<style>
+/* PLAY SCREEN: everything on one screen, keyboard always in view */
+body.play{overflow:hidden;overscroll-behavior:none}body.play .top{display:none}body.play .wrap{padding:0}
+.askv{position:fixed;inset:0;margin:0 auto;max-width:760px;height:100dvh;display:flex;flex-direction:column;gap:6px;padding:max(8px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom));background:var(--bg)}
+.atop{flex:none;padding:0 4px}.arow{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px}.arow .day{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arow .who{white-space:nowrap}
+.atop .clock{margin-top:4px}.atop .clock b{font-size:18px}.atop .clock .ring{height:12px}
+.apass{flex:1 1 auto;min-height:72px;overflow:auto;background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:10px 12px;box-shadow:4px 4px 0 var(--wave)}
+.apass .pass{margin:0;line-height:1.38}
+.ansbox{flex:none;height:calc(3 * 1.35em + 18px);overflow:auto;font-size:17px;line-height:1.35;padding:8px 12px;border:3px solid var(--ink);border-radius:16px;background:var(--card);cursor:text}
+.ansbox.warn{border-color:var(--bad);animation:shake .3s}.ansbox .ph{color:var(--soft)}@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--acc);vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.abtns{flex:none;display:flex;gap:6px}.abtns .btn{min-height:42px;padding:6px 12px;font-size:15px;box-shadow:2px 2px 0 var(--ink)}.abtns #sub{flex:1;font-size:18px}
+.kb{flex:none;display:grid;gap:7px;padding:8px 4px 6px;margin:0 -6px -6px;background:light-dark(#cfeff3,#0d3142);border-top:3px solid var(--ink);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.kr{display:flex;gap:5px;padding:0 2px}.kr:nth-child(2){padding:0 5%}
+.key{flex:1 1 0;height:clamp(42px,6.4dvh,54px);border:0;border-radius:9px;background:var(--card);color:var(--ink);box-shadow:0 2px 0 light-dark(#8fb7bf,#04141c);font:600 21px/1 Figtree,system-ui,sans-serif;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.key.sp{flex:1.45 1 0;background:light-dark(#a9dfe6,#1d5a70);font-size:16px;font-weight:800}.key.k-space{flex:4.6 1 0;background:var(--card);font-size:15px;color:var(--soft)}
+.key.on{background:var(--gold);color:#161032}.key.caps{box-shadow:inset 0 -4px 0 #161032}
+.key.hit{animation:kp .16s ease-out}@keyframes kp{0%{transform:scale(1.14);background:var(--gold)}100%{transform:scale(1)}}
+@media(min-height:900px){.key{height:56px}}
+/* achievements */
+.toasts{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:50;display:grid;gap:8px;width:min(92vw,380px);pointer-events:none}
+.toast{display:grid;gap:0;padding:6px 12px 6px 18px;border:3px solid #161032;border-radius:16px;background:#fffdf7;color:#0b3a4a;box-shadow:4px 4px 0 var(--wave);position:relative;overflow:hidden;animation:tin .4s cubic-bezier(.2,1.4,.5,1)}
+.toast::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:linear-gradient(180deg,var(--gold) 0 33%,var(--kgreen) 33% 66%,var(--kred) 66%)}
+.toast small{font-weight:800;color:#d9382b;font-size:12px}.toast b{font-family:"Bowlby One",sans-serif;font-weight:400;font-size:17px}.toast span{font-size:13px}
+.toast.out{transition:.4s;opacity:0;transform:translateY(-12px)}@keyframes tin{from{opacity:0;transform:translateY(-20px) scale(.9)}}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{display:grid;gap:2px;justify-items:center;text-align:center;padding:12px 10px;border:2px dashed var(--line);border-radius:18px;opacity:.55}
+.badge.got{opacity:1;border:3px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--wave)}
+.badge .medal{width:44px;height:44px;border-radius:50%;background:var(--soft);margin-bottom:4px;box-shadow:inset 0 -4px 0 #0003}
+.badge.got .medal{background:conic-gradient(var(--gold) 0 33%,var(--kgreen) 0 66%,var(--kred) 0);box-shadow:inset 0 0 0 7px #fffdf7,0 0 0 3px var(--ink)}
+.badge b{font-size:15px}.badge span{font-size:13px;color:var(--soft)}.badge i{font-size:12px;font-style:normal;font-weight:700;color:var(--acc)}
+</style>
 <script>
 {
 /* ================== Pidgin → English word map ================== */
@@ -361,7 +393,7 @@ window.__grade={gradeOne,analyze};
 const rank=m=>m>=55?'Absolute Legend':m>=45?'Sharp Pesin':m>=30?'Proper Sound':m>=15?'Small Small':'Wahala, Mate';
 
 function renderScores(active=-1){scoresEl.innerHTML=G.players.map((p,i)=>`<span class="chip ${i===active?'on':''}"><i class="dot" style="background:${color(i)}"></i>${esc(p.name)} · <b data-sc="${i}">${p.score}</b>${p.streak>=2?`<em class="fire" title="streak">×${p.streak}</em>`:''}</span>`).join('')}
-function loading(msg,pct){app.innerHTML=`<section class="card"><div class="band"></div><p class="status">${esc(msg)}</p><div class="bar"><i style="width:${pct}%"></i></div></section>`}
+function loading(msg,pct){unplay();app.innerHTML=`<section class="card"><div class="band"></div><p class="status">${esc(msg)}</p><div class="bar"><i style="width:${pct}%"></i></div></section>`}
 
 
 /* ---------- the lads, the mates & the pigeons ---------- */
@@ -479,7 +511,7 @@ document.addEventListener('visibilitychange',()=>{try{if(document.hidden)actx&&a
 {const b=document.getElementById('mus');if(b){musicBtn();b.onclick=()=>{MUSIC=!MZ.on;store.music=MUSIC;save();MUSIC?musicStart():musicStop();musicBtn()}}}
 
 /* ---------- screens ---------- */
-function home(){warmPool();scoresEl.innerHTML='';const best=store.best||0;
+function home(){unplay();warmPool();scoresEl.innerHTML='';const best=store.best||0;
   app.innerHTML=`<section class="card hero"><div class="band"></div>
   <h2>The lads are on tour. Time to learn di lingo.</h2>
   <p style="margin:0">Two lads from the UK have touched down in Lagos, and their mates Tunde and Kwame are testing them on real BBC News Pidgin stories. Say what each bit means in your own English. Tunde and Kwame throw up the pigeons, and every Pidgin word you crack, the lads bag one.</p>
@@ -497,13 +529,13 @@ function home(){warmPool();scoresEl.innerHTML='';const best=store.best||0;
     <div><b>−5</b><span>Ask Tunde or Kwame for a word, two per round</span></div>
   </div>
   ${scene(5,'idle')}
-  <div class="row"><button class="btn" id="go">Start game</button></div>
-  <details class="set"><summary>Settings</summary><label class="tog"><input type="checkbox" id="snd" ${SOUND?'checked':''}> Gunshot sound</label></details></section>`;
+  <div class="row"><button class="btn" id="go">Start game</button><button class="btn ghost" id="cab">Trophies ${ACH.filter(a=>store.ach[a[0]]).length}/${ACH.length}</button></div>
+  <details class="set"><summary>Settings</summary><label class="tog"><input type="checkbox" id="snd" ${SOUND?'checked':''}> Gunshot sound</label><label class="tog"><input type="checkbox" id="hap" ${HAPTIC?'checked':''}> Key buzz (haptics)</label></details></section>`;
   app.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{G.mode=+b.dataset.m;store.mode=G.mode;save();home()});
-  app.querySelector('#go').onclick=start;app.querySelector('#snd').onchange=e=>{SOUND=e.target.checked;store.sound=SOUND;save()};}
+  app.querySelector('#go').onclick=start;app.querySelector('#snd').onchange=e=>{SOUND=e.target.checked;store.sound=SOUND;save()};app.querySelector('#hap').onchange=e=>{HAPTIC=e.target.checked;store.haptic=HAPTIC;save();haptic(15)};app.querySelector('#cab').onclick=cabinet;}
 
 async function start(){G.names=[0,1].map(i=>(document.getElementById('n'+i)?.value.trim()||`Player ${i+1}`));store.names=G.names;save();
-  G.players=G.names.slice(0,G.mode).map(n=>({name:n,score:0,streak:0,bestStreak:0,mean:0,gems:0,gemTot:0}));G.round=0;G.queue=[];G.live=true;
+  G.players=G.names.slice(0,G.mode).map(n=>({name:n,score:0,streak:0,bestStreak:0,mean:0,gems:0,gemTot:0,hintsUsed:0}));G.day5=null;G.round=0;G.queue=[];G.live=true;
   G.usedTexts=[];G.triedList=false;G.urls=[];renderScores();loading('Loading today\'s tori from BBC Pidgin…',12);
   await warmPool();if(POOL.length<ROUNDS){poolP=null;await warmPool()}
   if(POOL.length>=3){nextRound();return}
@@ -518,27 +550,103 @@ async function nextRound(){G.round++;if(G.round>ROUNDS)return final();
   G.cur.answers=[];G.cur.secs=[];G.cur.hints=[];G.order=G.mode===2?(G.round%2?[0,1]:[1,0]):[0];G.turn=0;G.swapped=false;ask()}
 
 let timer=null;
-function ask(){const pi=G.order[G.turn];renderScores(pi);const c=G.cur;const t0=Date.now();let hints=0;c.hints[pi]=0;
-  app.innerHTML=`<section class="card"><div class="band"></div>
-  <div class="meta"><span>Day ${G.round} of ${ROUNDS} · ${STOPS[G.round-1]}</span><span style="color:${color(pi)}">${esc(G.players[pi].name)}'s shot</span></div>
-  ${scene(c.an.gems.length,'idle')}
-  <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">Speed bonus +10</span></div>
-  <p class="pass">${esc(c.text)}</p>
-  ${c.live?'':'<p class="note">Practice passage written for this game, since live BBC content didn\'t load.</p>'}
-  <ul class="hints" id="hints"></ul>
-  <label class="lab" for="ans">What does it mean, in English?</label>
-  <textarea id="ans" placeholder="Say it your own way, full sentences…" autocomplete="off"></textarea>
-  <div class="row"><button class="btn" id="sub">Pull!</button><button class="btn ghost" id="hint">Ask Tunde −${HINT_COST}</button>${G.turn===0&&!G.swapped?'<button class="btn ghost" id="swap">New tori</button>':''}</div></section>`;
-  const ta=app.querySelector('#ans'),ring=app.querySelector('#ring'),secs=app.querySelector('#secs'),spd=app.querySelector('#spd');
-  clearInterval(timer);timer=setInterval(()=>{const left=Math.max(0,TIME-(Date.now()-t0)/1000);secs.textContent=Math.ceil(left);ring.style.width=(left/TIME*100)+'%';ring.classList.toggle('low',left<20);spd.textContent=left>0?`Speed bonus +${Math.round(10*left/TIME)}`:'No speed bonus, take your time'},250);
-  const hb=app.querySelector('#hint');const hl=app.querySelector('#hints');
-  const avail=c.an.gems;if(!avail.length)hb.remove();
-  hb&&(hb.onclick=()=>{if(hints>=MAX_HINTS||hints>=avail.length)return;const g=avail[hints++];c.hints[pi]=hints;const li=document.createElement('li');const b=document.createElement('b');b.textContent=g.pidgin;li.append(b,' = '+g.english);hl.append(li);if(hints>=Math.min(MAX_HINTS,avail.length))hb.disabled=true});
-  app.querySelector('#sub').onclick=()=>{const v=ta.value.trim();if(wc(v)<3){ta.placeholder='Give it at least a few words…';ta.focus();return}
-    clearInterval(timer);c.answers[pi]=v;c.secs[pi]=(Date.now()-t0)/1000;G.turn++;if(G.turn<G.order.length)handover();else reveal()};
-  const sw=app.querySelector('#swap');if(sw)sw.onclick=async()=>{clearInterval(timer);G.swapped=true;loading('Swapping tori…',50);prefetch();const k=G.cur;G.cur=await G.queue.shift();G.cur.answers=k.answers;G.cur.secs=k.secs;G.cur.hints=k.hints;prefetch();ask()}}
+/* ---------- haptics ---------- */
+let HAPTIC=store.haptic!==false;let hapEl=null;
+function haptic(ms=7){if(!HAPTIC)return;try{if(navigator.vibrate&&navigator.vibrate(ms))return;
+  if(!hapEl){hapEl=document.createElement('label');hapEl.setAttribute('aria-hidden','true');hapEl.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;hapEl.append(i);document.body.append(hapEl)}
+  hapEl.click()}catch(e){}}
+/* ---------- on-screen keyboard ---------- */
+const LAYERS={abc:[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['shift','z','x','c','v','b','n','m','del'],['123',',','space','.',"'"]],
+  num:[['1','2','3','4','5','6','7','8','9','0'],['-','/',':',';','(',')','£','&','@','"'],['#','?','!','%','+','=','*','del'],['abc',',','space','.',"'"]]};
+const KLAB={shift:'⇧',del:'⌫',space:'space','123':'123',abc:'ABC'};
+let keyHandler=null;
+function unplay(){document.body.classList.remove('play');if(keyHandler){document.removeEventListener('keydown',keyHandler);keyHandler=null}}
+function keyboard(kbEl,onChange){const S={text:'',layer:'abc',shift:true,caps:false,lastShift:0,lastSpace:0};
+  const auto=()=>{if(S.caps)return;S.shift=S.layer==='abc'&&(S.text===''||/[.!?]\s$/.test(S.text))};
+  const draw=()=>{kbEl.innerHTML=LAYERS[S.layer].map(r=>`<div class="kr">${r.map(k=>`<button type="button" class="key ${KLAB[k]?'sp k-'+k:''} ${k==='shift'&&(S.shift||S.caps)?'on':''} ${k==='shift'&&S.caps?'caps':''}" data-k="${esc(k)}" aria-label="${k==='del'?'Backspace':k==='shift'?'Shift':k==='space'?'Space':esc(k)}">${esc(KLAB[k]||(S.shift||S.caps?k.toUpperCase():k))}</button>`).join('')}</div>`).join('')};
+  const put=ch=>{S.text+=ch};
+  const press=(k,b)=>{haptic();if(b){b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}
+    if(k==='del'){S.text=S.text.slice(0,-1)}
+    else if(k==='shift'){const now=Date.now();if(now-S.lastShift<320){S.caps=true;S.shift=true}else if(S.caps){S.caps=false;S.shift=false}else S.shift=!S.shift;S.lastShift=now;draw();onChange(S.text);return}
+    else if(k==='123'){S.layer='num';draw();return}else if(k==='abc'){S.layer='abc';auto();draw();return}
+    else if(k==='space'){const now=Date.now();if(/[\p{L}\p{N}] $/u.test(S.text)&&now-S.lastSpace<380){S.text=S.text.slice(0,-1)+'. '}else if(S.text&&!S.text.endsWith(' '))put(' ');S.lastSpace=now}
+    else{put(S.shift||S.caps?k.toUpperCase():k);if(S.shift&&!S.caps)S.shift=false}
+    const was=S.shift;auto();if(was!==S.shift||k==='del'||/[a-z]/.test(k))draw();onChange(S.text)};
+  let rep=null,repT=null;const stop=()=>{clearTimeout(repT);clearInterval(rep);rep=repT=null};
+  kbEl.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();const k=b.dataset.k;press(k,b);
+    if(k==='del'){stop();repT=setTimeout(()=>{rep=setInterval(()=>press('del'),70)},380)}});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>kbEl.addEventListener(ev,stop));
+  kbEl.addEventListener('contextmenu',e=>e.preventDefault());
+  draw();
+  return {press,get text(){return S.text},type(ch){put(ch);auto();draw();onChange(S.text)},back(){press('del')}}}
 
-function handover(){const pi=G.order[G.turn];renderScores(pi);
+function ask(){const pi=G.order[G.turn];const c=G.cur;const t0=Date.now();let hints=0;c.hints[pi]=0;
+  document.body.classList.add('play');
+  app.innerHTML=`<section class="askv">
+  <div class="atop"><div class="arow"><span class="day">Day ${G.round}/${ROUNDS} · ${esc(STOPS[G.round-1])}</span><span class="who" style="color:${color(pi)}">${esc(G.players[pi].name)}'s shot</span></div>
+   <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">+10</span></div></div>
+  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}<ul class="hints" id="hints"></ul></div>
+  <div class="ansbox" id="ans" role="textbox" aria-label="Your English translation" aria-live="polite"><span class="ph">Say it your own way, in English…</span><span class="tx"></span><i class="caret"></i></div>
+  <div class="abtns">${c.an.gems.length?`<button class="btn ghost" id="hint">Ask Tunde −${HINT_COST}</button>`:''}${G.turn===0&&!G.swapped?'<button class="btn ghost" id="swap">New tori</button>':''}<button class="btn" id="sub">Pull!</button></div>
+  <div class="kb" id="kb"></div></section>`;
+  const ring=app.querySelector('#ring'),secs=app.querySelector('#secs'),spd=app.querySelector('#spd'),box=app.querySelector('#ans'),tx=box.querySelector('.tx'),ph=box.querySelector('.ph');
+  const fit=()=>{const ap=app.querySelector('#apass'),pt=app.querySelector('#ptext');if(!ap)return;let f=20;pt.style.fontSize=f+'px';while(ap.scrollHeight>ap.clientHeight&&f>14){f-=1;pt.style.fontSize=f+'px'}};
+  fit();addEventListener('resize',fit,{once:true});
+  const kb=keyboard(app.querySelector('#kb'),t=>{tx.textContent=t;ph.style.display=t?'none':'';box.scrollTop=box.scrollHeight;box.classList.remove('warn')});
+  clearInterval(timer);timer=setInterval(()=>{const left=Math.max(0,TIME-(Date.now()-t0)/1000);secs.textContent=Math.ceil(left);ring.style.width=(left/TIME*100)+'%';ring.classList.toggle('low',left<20);spd.textContent=left>0?`+${Math.round(10*left/TIME)}`:'+0'},250);
+  const hb=app.querySelector('#hint'),hl=app.querySelector('#hints'),avail=c.an.gems;
+  if(hb)hb.onclick=()=>{haptic();if(hints>=MAX_HINTS||hints>=avail.length)return;const g=avail[hints++];c.hints[pi]=hints;const li=document.createElement('li');const b=document.createElement('b');b.textContent=g.pidgin;li.append(b,' = '+g.english);hl.append(li);fit();if(hints>=Math.min(MAX_HINTS,avail.length))hb.disabled=true};
+  const submit=()=>{const v=kb.text.trim();if(wc(v)<3){haptic(40);box.classList.add('warn');ph.textContent='Give it at least a few words…';ph.style.display=kb.text?'none':'';return}
+    haptic(20);clearInterval(timer);unplay();c.answers[pi]=v;c.secs[pi]=(Date.now()-t0)/1000;G.turn++;if(G.turn<G.order.length)handover();else reveal()};
+  app.querySelector('#sub').onclick=submit;
+  keyHandler=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Enter'){e.preventDefault();submit()}else if(e.key==='Backspace'){e.preventDefault();kb.back()}else if(e.key.length===1){e.preventDefault();kb.type(e.key)}};
+  document.addEventListener('keydown',keyHandler);
+  const sw=app.querySelector('#swap');if(sw)sw.onclick=async()=>{haptic();clearInterval(timer);unplay();G.swapped=true;loading('Swapping tori…',50);prefetch();const k=G.cur;G.cur=await G.queue.shift();G.cur.answers=k.answers;G.cur.secs=k.secs;G.cur.hints=k.hints;prefetch();ask()}}
+
+/* ---------- achievements ---------- */
+const ACH=[
+ ['wheels','Wheels Down','Play your first round'],
+ ['bird','First Bird','Bag your first pigeon'],
+ ['sweep','Clean Sweep','Bag every pigeon in a round'],
+ ['legend','Absolute Legend','Score 55+ meaning in a round'],
+ ['fluent','Fluent, Mate','Score a perfect 60 for meaning'],
+ ['own','Own Words','Earn the own-words bonus'],
+ ['quick','Quick Draw','Score 40+ meaning in under 20 seconds'],
+ ['roll','On a Roll','Hit a 3-round streak'],
+ ['fire','Proper Fluent','Hit a 5-round streak'],
+ ['wahala','Wahala, Mate','Score zero for meaning. It happens'],
+ ['tunde','Tunde\'s Favourite','Use a hint and still score 55+'],
+ ['trip','Lagos to Accra','Finish a 10-day trip'],
+ ['solo','No Help Needed','Finish a trip without a single hint'],
+ ['big','Big Holiday','Score 500+ points in one trip'],
+ ['life','Trip of a Lifetime','Score 750+ points in one trip'],
+ ['jollof','Jollof\'s On You','Win a 2-player trip'],
+ ['comeback','Comeback Kings','Win a 2-player trip after trailing at day 5'],
+ ['flyer','Frequent Flyer','Finish 5 trips'],
+ ['fancier','Pigeon Fancier','Bag 50 pigeons in total'],
+ ['sky','Sky Sweeper','Bag 250 pigeons in total']];
+store.ach=store.ach||{};store.stats=store.stats||{rounds:0,pigeons:0,trips:0};
+const toastBox=document.createElement('div');toastBox.className='toasts';toastBox.setAttribute('aria-live','polite');document.body.append(toastBox);
+function unlock(id,who){if(store.ach[id])return;const a=ACH.find(x=>x[0]===id);if(!a)return;store.ach[id]={who,at:new Date().toLocaleDateString()};save();
+  const t=document.createElement('div');t.className='toast';const s=document.createElement('small');s.textContent='Achievement unlocked'+(who?` · ${who}`:'');const b=document.createElement('b');b.textContent=a[1];const d=document.createElement('span');d.textContent=a[2];t.append(s,b,d);
+  toastBox.append(t);setTimeout(()=>haptic(30),toastBox.children.length*350);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),400)},4200)}
+function achRound(p,r,x,secs,hintsUsed,gemsTot){const who=G.mode===2?p.name:'';const st=store.stats;st.rounds++;st.pigeons+=r.gems.length;save();
+  unlock('wheels',who);if(r.gems.length)unlock('bird',who);if(gemsTot&&r.gems.length===gemsTot)unlock('sweep',who);
+  if(r.meaning>=55)unlock('legend',who);if(r.meaning>=60)unlock('fluent',who);if(r.own_words)unlock('own',who);if(r.meaning>=40&&secs<20)unlock('quick',who);
+  if(p.streak>=3)unlock('roll',who);if(p.streak>=5)unlock('fire',who);if(r.meaning===0)unlock('wahala',who);if(hintsUsed&&r.meaning>=55)unlock('tunde',who);
+  if(st.pigeons>=50)unlock('fancier','');if(st.pigeons>=250)unlock('sky','')}
+function achTrip(){const P=G.players;store.stats.trips++;save();P.forEach(p=>{const who=G.mode===2?p.name:'';unlock('trip',who);if(!p.hintsUsed)unlock('solo',who);if(p.score>=500)unlock('big',who);if(p.score>=750)unlock('life',who)});
+  if(G.mode===2&&P[0].score!==P[1].score){const w=P[0].score>P[1].score?0:1;unlock('jollof',P[w].name);if(G.day5&&G.day5[w]<G.day5[1-w])unlock('comeback',P[w].name)}
+  if(store.stats.trips>=5)unlock('flyer','')}
+function cabinet(){unplay();scoresEl.innerHTML='';const got=ACH.filter(a=>store.ach[a[0]]).length;const st=store.stats;
+  app.innerHTML=`<section class="card"><div class="band"></div><h2 style="font-size:clamp(28px,6vw,40px)">Trophy cabinet</h2>
+  <p class="note" style="margin:6px 0 0">${got} of ${ACH.length} unlocked · ${st.trips} trips · ${st.rounds} rounds · ${st.pigeons} pigeons bagged</p>
+  <div class="bar" style="margin:10px 0 16px"><i style="width:${got/ACH.length*100}%"></i></div>
+  <div class="ach">${ACH.map(a=>{const u=store.ach[a[0]];return `<div class="badge ${u?'got':''}"><span class="medal" aria-hidden="true"></span><b>${esc(a[1])}</b><span>${esc(a[2])}</span>${u?`<i>${esc(u.at)}${u.who?' · '+esc(u.who):''}</i>`:''}</div>`}).join('')}</div>
+  <div class="row"><button class="btn" id="back">Back to the beach</button></div></section>`;
+  app.querySelector('#back').onclick=home}
+
+function handover(){unplay();const pi=G.order[G.turn];renderScores(pi);
   app.innerHTML=`<section class="card cover"><div class="band"></div><p class="note">Shot locked. Kwame is reloading the pigeons. No peeping.</p><p class="big" style="color:${color(pi)}">Pass to ${esc(G.players[pi].name)}</p><p class="note">The clock starts when you tap.</p><button class="btn" id="ready">I'm ${esc(G.players[pi].name)}, show me</button></section>`;
   app.querySelector('#ready').onclick=ask}
 
@@ -550,8 +658,9 @@ async function reveal(){const c=G.cur;loading('Tunde dey check una answers…',7
   const answers=G.players.map((p,i)=>c.answers[i]||'');const R=await gradeAll(c,answers);
   const rows=G.players.map((p,i)=>{const r=R[i];const gemPts=6*r.gems.length,own=r.own_words?10:0,speed=r.meaning>=30?Math.round(10*Math.max(0,TIME-(c.secs[i]||TIME))/TIME):0;
     p.streak=r.meaning>=40?p.streak+1:0;p.bestStreak=Math.max(p.bestStreak,p.streak);const streak=p.streak>=2?Math.min(20,5*(p.streak-1)):0;const hint=-HINT_COST*(c.hints[i]||0);
-    const total=Math.max(0,r.meaning+gemPts+own+speed+streak+hint);p.score+=total;p.mean+=r.meaning;p.gems+=r.gems.length;p.gemTot+=c.an.gems.length;
+    const total=Math.max(0,r.meaning+gemPts+own+speed+streak+hint);p.score+=total;p.hintsUsed=(p.hintsUsed||0)+(c.hints[i]||0);achRound(p,r,total,c.secs[i]||TIME,c.hints[i]||0,c.an.gems.length);p.mean+=r.meaning;p.gems+=r.gems.length;p.gemTot+=c.an.gems.length;
     return {r,total,parts:[['Meaning',r.meaning,`${r.meaning}/60`],['Pigeons shot',gemPts,`${r.gems.length}/${c.an.gems.length}`],['Own words',own,''],['Speed',speed,''],['Streak',streak,p.streak>=2?`×${p.streak}`:''],['Hints',hint,'']]}});
+  if(G.round===5)G.day5=G.players.map(p=>p.score);
   renderScores();let win='';if(G.mode===2){win=rows[0].total===rows[1].total?'Round draw':`${G.players[rows[0].total>rows[1].total?0:1].name} takes the round`}
   const link=`<a class="src" href="${esc(c.url)}" target="_blank" rel="noopener">${c.live?'Read di full tori on BBC Pidgin ↗':'Visit BBC Pidgin ↗'}</a>`;
   app.innerHTML=`<section class="card"><div class="band"></div>
@@ -573,7 +682,7 @@ async function reveal(){const c=G.cur;loading('Tunde dey check una answers…',7
   const hint=app.querySelector('#hint');app.querySelectorAll('.w[data-w]').forEach(w=>{const show=()=>{hint.textContent=`“${w.dataset.w}” = ${w.dataset.m}`};w.onclick=show;w.onkeydown=e=>{if(e.key==='Enter')show()}});
   app.querySelector('#next').onclick=nextRound}
 
-function final(){const P=G.players;let head;
+function final(){unplay();const P=G.players;let head;setTimeout(achTrip,600);
   if(G.mode===2){head=P[0].score===P[1].score?'Na draw!':`${P[0].score>P[1].score?P[0].name:P[1].name} wins the trip!`}
   else{const nb=P[0].score>(store.best||0);if(nb){store.best=P[0].score;save()}head=nb?'New best score!':`${P[0].score} points`}
   renderScores();
