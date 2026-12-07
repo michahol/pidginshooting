@@ -64,6 +64,7 @@ async function buildPool() {
 
 // ---- answer keys: written once per BBC story by Workers AI, cached for a week ----
 const KEY_TTL = 7 * 24 * 3600;
+const KEY_CAP = 25; // most new answer keys written per day (UTC), across all servers
 const KEY_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct-fast"];
 const COMMON_PIDGIN = "di dis dat dem den im am dia una unu wey dey don na naim go fit wan bin wen e kon sey say for wit no make mek get come take give tell tok talk carry ontop becos".split(" ");
 const s40 = (x, n = 40) => String(x || "").slice(0, n);
@@ -99,6 +100,8 @@ async function getKey(env, ctx, artUrl) {
   const hit = await caches.default.match(ck);
   if (hit) return hit.json();
   if (!env.AI) return null;
+  // daily budget, counted globally in one Durable Object
+  if (env.ROOMS) { const b = await env.ROOMS.get(env.ROOMS.idFromName("__key_budget__")).fetch("https://room/budget?cap=" + KEY_CAP); if (!b.ok) return null; }
   const r = await fetch(artUrl, { headers: UA, cf: { cacheTtl: 3600, cacheEverything: true } });
   if (!r.ok) return null;
   const art = sentences(await readUntil(r, "</main>"), artUrl)[0];
@@ -136,6 +139,15 @@ export class Room extends DurableObject {
 
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === "/budget") {
+      const cap = Math.max(0, parseInt(url.searchParams.get("cap") || "25", 10));
+      const day = new Date().toISOString().slice(0, 10);
+      const b = (await this.ctx.storage.get("budget")) || { day, n: 0 };
+      if (b.day !== day) { b.day = day; b.n = 0; }
+      if (b.n >= cap) return Response.json(b, { status: 429 });
+      b.n++; await this.ctx.storage.put("budget", b);
+      return Response.json(b);
+    }
     if (url.pathname === "/init") {
       const s = await this.load();
       if (s && s.players.length && Date.now() - s.touched < 3 * 3600e3) return new Response("busy", { status: 409 });
@@ -238,7 +250,7 @@ export default {
     if (url.pathname === "/" || url.pathname === "/index.html") {
       return new Response(HTML, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
-    if (url.pathname === "/health") return json({ ok: true, pool: true, rooms: !!env.ROOMS, keys: !!env.AI });
+    if (url.pathname === "/health") return json({ ok: true, pool: true, rooms: !!env.ROOMS, keys: !!env.AI, keyCap: KEY_CAP });
     if (url.pathname === "/key") {
       const u = url.searchParams.get("url") || "";
       if (!/^https:\/\/www\.bbc\.(com|co\.uk)\/pidgin\/articles\/[a-z0-9]+$/.test(u)) return json({ error: "bad url" }, 400);
