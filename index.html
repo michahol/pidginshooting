@@ -54,7 +54,7 @@ textarea{width:100%;min-height:120px;font-size:17px;padding:12px 14px;border:3px
 <div class="wrap">
   <header class="top">
     <h1 class="logo"><span class="lt">Pidgin Shooting</span><small>Lads on tour, Lagos to Accra. Sun, surf, Pidgin and pigeons</small></h1>
-    <div class="hdr"><div class="scores" id="scores"></div><button class="btn ghost mus" id="mus" aria-pressed="false">Music: off</button></div>
+    <div class="hdr"><span id="khead"></span><div class="scores" id="scores"></div><button class="btn ghost mus" id="mus" aria-pressed="false">Music: off</button></div>
   </header>
   <main id="app"></main>
 </div>
@@ -288,6 +288,17 @@ body.typing .atop .clock{margin-top:2px}
 body.typing .askv{gap:5px}
 body.typing .abtns .btn{min-height:38px;padding:4px 10px}
 html,body{overscroll-behavior:none}
+</style>
+<style>
+/* answer-key meter */
+.kmeter{display:inline-flex;align-items:center;min-height:30px;padding:3px 10px;border-radius:999px;border:2px solid #0b2a4a;font:800 12px/1.1 Figtree,sans-serif;cursor:pointer;white-space:nowrap;background:#e8fbff;color:#0b2a4a}
+.kmeter.ok{background:#d7f7e3;color:#0b5a2e;border-color:#0b5a2e}.kmeter.warn{background:#ffe7b3;color:#7a4300;border-color:#b86b00;animation:kpulse 1.4s ease-in-out infinite}
+.kmeter.full{background:#ffd9de;color:#9b1026;border-color:#c4122f}.kmeter.off{background:#eef1f4;color:#556}
+@keyframes kpulse{50%{box-shadow:0 0 0 4px #ffb02e66}}
+.krow{display:flex;justify-content:flex-end;margin-top:3px}.arow{align-items:center;flex-wrap:wrap}
+#khead:empty{display:none}
+.knote{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;width:min(92vw,420px);max-height:80vh;overflow:auto;background:#fffdf7;color:#0b2a4a;border:3px solid #0b2a4a;border-radius:20px;padding:16px 18px;box-shadow:0 0 0 3px #fff,0 20px 50px #0007;font-size:15px}
+.knote p{margin:8px 0}.knote .btn{margin-top:6px}
 </style>
 <script>
 {
@@ -980,7 +991,7 @@ function askOnline(){ON.screen='ask';const c=ON.cur,f=opp()||{name:'Mate',id:''}
   document.body.classList.add('play');
   app.innerHTML=`<section class="askv">
   <div class="vs"><div class="side" style="border-color:var(--p1)"><b>You</b><span>${st(ON.pid).score}</span><em id="st-me">${ON.answered?'locked in':'your shot'}</em></div><div class="side" style="border-color:var(--p2)"><b>${esc(f.name)}</b><span>${st(f.id).score}</span><em id="st-op" class="${ON.locked.has(f.id)?'lk':''}">${ON.locked.has(f.id)?'locked in':'thinking…'}</em></div></div>
-  <div class="atop"><div class="arow"><span class="day">Day ${ON.round+1}/${ON.of} · ${esc(STOPS[ON.round%STOPS.length])}</span></div>
+  <div class="atop"><div class="arow"><span class="day">Day ${ON.round+1}/${ON.of} · ${esc(STOPS[ON.round%STOPS.length])}</span>${budgetChip(!!c.an.key)}</div>
    <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">+10</span></div></div>
   <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}${ACT().taps?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
   <div id="inbox"></div></section>`;
@@ -1004,7 +1015,7 @@ function askOnline(){ON.screen='ask';const c=ON.cur,f=opp()||{name:'Mate',id:''}
   if(hb)hb.onclick=()=>{haptic();if(hints>=MAX_HINTS||hints>=avail.length)return;const g=avail[hints++];const li=document.createElement('li');const b=document.createElement('b');b.textContent=g.pidgin;li.append(b,' = '+g.english);hl.append(li);fit();if(hints>=Math.min(MAX_HINTS,avail.length))hb.disabled=true};
   app.querySelector('#sub').onclick=()=>submit(false)}
 
-async function onReveal(m){ON.screen='reveal';clearInterval(timer);unplay();const c=ON.cur;const order=[ON.pid,...ON.players.map(p=>p.id).filter(id=>id!==ON.pid)];
+async function onReveal(m){refreshBudget();ON.screen='reveal';clearInterval(timer);unplay();const c=ON.cur;const order=[ON.pid,...ON.players.map(p=>p.id).filter(id=>id!==ON.pid)];
   const rows=order.map(id=>{const a=m.answers[id]||{text:'',secs:120,hints:0};const r=gradeOne(c,a.text);const p=st(id);
     const LIM=ON.limit||75;const gemPts=r.gemPts||0,own=r.own_words?10:0,speed=r.meaning>=20?Math.round(10*Math.max(0,LIM-a.secs)/LIM):0;
     p.streak=r.meaning>=30?p.streak+1:0;p.bestStreak=Math.max(p.bestStreak,p.streak);const streak=p.streak>=2?Math.min(20,5*(p.streak-1)):0,hint=-HINT_COST*(a.hints||0);
@@ -1023,6 +1034,7 @@ async function onReveal(m){ON.screen='reveal';clearInterval(timer);unplay();cons
   <p class="pass sm">${highlight(c.text,c.an.gems,new Set(A.r.gems.map(g=>g.toLowerCase())))} ${link}</p>
   <p class="kw"><span class="note">Your main points:</span> ${A.r.concepts.map(k=>`<span class="k ${k.ok?'y':'n'}">${esc(k.w)}</span>`).join('')}</p>
   ${pigeonChips(c,A.r)}<p class="fb">${esc(A.r.feedback)}</p>${c.an.key?`<div class="ref"><b>In plain English</b><p>${esc(c.an.key.en)}</p></div>`:''}
+  <div class="row" style="margin-top:8px">${budgetChip(!!c.an.key)}</div>
   <div class="row"><button class="btn" id="onext">${ON.round+1<ON.of?'Next day':'See the results'}</button><button class="btn ghost" id="lv">Leave</button></div></section>`;
   rows.forEach((x,k)=>{const sc=app.querySelector('.scene.d'+k);if(sc)setTimeout(()=>shootScene(sc,x.r.gems.length,c.an.gems.length),300+k*150)});
   app.querySelectorAll('.pts[data-to]').forEach(el=>{const to=+el.dataset.to,t0=performance.now();const step=n=>{const q=Math.min(1,(n-t0)/900);el.textContent='+'+Math.round(to*(1-(1-q)**3));if(q<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
@@ -1061,6 +1073,26 @@ const FX=(()=>{if(RM)return {splash(){},};const c=document.createElement('canvas
   return {splash(n=26){for(let i=0;i<n;i++)add(Math.random()*W,Math.random()*H,3+Math.random()*Math.random()*26,6+Math.random()*6)}}})();
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn,.mode');if(!b||!SOUND)return;try{const a=AC(),t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.setValueAtTime(660,t);o.frequency.exponentialRampToValueAtTime(1320,t+.06);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.1)}catch(x){}});
 
+/* ---------- answer-key meter: always visible, tap for the explanation ---------- */
+const KB={n:null,cap:25,ai:false,known:false};
+async function refreshBudget(){try{const r=await tfetch((window.HELPER||apiBase())+'/health',{cache:'no-store'},6000);const d=await r.json();if(d&&d.keyCap){KB.cap=d.keyCap;KB.n=d.keysToday;KB.ai=!!d.keys;KB.known=true}}catch(e){KB.known=false}paintBudget()}
+const resetLocal=()=>{const n=new Date();return new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1)).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+function budgetState(){if(!KB.known||!KB.ai||KB.n==null)return {cls:'off',txt:'Keys: offline'};const left=KB.cap-KB.n;
+  if(left<=0)return {cls:'full',txt:`Keys ${KB.n}/${KB.cap} · cap reached`};if(left<=5)return {cls:'warn',txt:`Keys ${KB.n}/${KB.cap} · only ${left} left`};return {cls:'ok',txt:`Keys ${KB.n}/${KB.cap}`}}
+function budgetChip(judge){const b=budgetState();const j=judge===undefined?'':judge?' · Smart judge':' · Basic judge';return `<button type="button" class="kmeter ${b.cls}" data-kmeter aria-label="Answer keys used today: ${esc(b.txt)}. Tap for details">${esc(b.txt+j)}</button>`}
+function paintBudget(){document.querySelectorAll('[data-kmeter]').forEach(el=>{const j=el.textContent.includes('Smart judge')?true:el.textContent.includes('Basic judge')?false:undefined;const tmp=document.createElement('div');tmp.innerHTML=budgetChip(j);const n=tmp.firstChild;el.className=n.className;el.textContent=n.textContent;el.setAttribute('aria-label',n.getAttribute('aria-label'))});
+  const h=document.getElementById('khead');if(h&&!h.querySelector('[data-kmeter]'))h.innerHTML=budgetChip()}
+function budgetNote(){let el=document.getElementById('knote');if(el){el.remove();return}el=document.createElement('div');el.id='knote';el.className='knote';el.setAttribute('role','dialog');el.setAttribute('aria-label','About answer keys');
+  const b=budgetState();
+  el.innerHTML=`<b>Answer keys: ${esc(b.txt)}</b>
+  <p>Each new BBC story gets an <b>answer key</b>: an English translation and its main points, written once by AI and then shared by every player for a week. That's what lets the <b>Smart judge</b> mark your answer on its meaning, whatever words you use.</p>
+  <p>To stay inside Cloudflare's free AI allowance, only <b>${KB.cap} new keys a day</b> are written. When the cap is reached, new stories use the <b>Basic judge</b>, which matches words instead of meaning. Stories that already have a key keep using the Smart judge.</p>
+  <p>The count resets at <b>${esc(resetLocal())}</b> your time (midnight UTC). Practice sentences always have hand-written keys.</p>
+  <button type="button" class="btn ghost" id="kclose">Got it</button>`;
+  document.body.append(el);el.querySelector('#kclose').onclick=()=>el.remove()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-kmeter]')){haptic(10);budgetNote()}});
+setInterval(()=>{if(!document.hidden)refreshBudget()},60000);
+
 /* ---------- 3D cutscene between answering and results ---------- */
 let hudEl=null;
 function hud(t){if(!hudEl){hudEl=document.createElement('div');hudEl.className='hud3d';hudEl.setAttribute('aria-live','polite');document.body.append(hudEl)}hudEl.innerHTML='';const b=document.createElement('b');b.textContent=t;hudEl.append(b);hudEl.classList.remove('pop');void hudEl.offsetWidth;hudEl.classList.add('pop')}
@@ -1069,7 +1101,7 @@ async function cine(list){if(!(window.W3D&&W3D.ok))return;unplay();document.body
   try{for(const x of list){hud(x.label);await new Promise(r=>setTimeout(r,800));await W3D.sequence({hits:x.hits,total:x.total,hud,cheer:x.hits?pick(CHEER):pick(MISS),bang,haptic})}}
   finally{removeEventListener('pointerdown',sk);tip.remove();document.body.classList.remove('cine');if(hudEl)hudEl.innerHTML=''}}
 /* ---------- screens ---------- */
-function home(){unplay();warmPool();try{FX.splash(14)}catch(e){}scoresEl.innerHTML='';const best=store.best||0;
+function home(){unplay();refreshBudget();warmPool();try{FX.splash(14)}catch(e){}scoresEl.innerHTML='';const best=store.best||0;
   app.innerHTML=`<section class="card hero"><div class="band"></div>
   <h2>The lads are on tour. Time to learn di lingo.</h2>
   <p style="margin:0">Two lads from the UK have touched down in Lagos, and their mates Tunde and Kwame are testing them on real BBC News Pidgin stories. Say what each bit means in your own English. Tunde and Kwame throw up the pigeons, and every Pidgin word you crack, the lads bag one.</p>
@@ -1104,7 +1136,7 @@ function offline(){app.innerHTML=`<section class="card"><div class="band"></div>
   <div class="row"><button class="btn" id="retry">Try again</button><button class="btn ghost" id="prac">Play practice passages</button></div></section>`;
   app.querySelector('#retry').onclick=start;app.querySelector('#prac').onclick=()=>{G.live=false;nextRound()}}
 
-async function nextRound(){G.round++;if(G.round>ROUNDS)return final();
+async function nextRound(){refreshBudget();G.round++;if(G.round>ROUNDS)return final();
   loading(`Day ${G.round}: ${STOPS[G.round-1]}. Tunde dey find a tori…`,(G.round-1)/ROUNDS*100+5);prefetch();G.cur=await G.queue.shift();prefetch();
   G.cur.answers=[];G.cur.secs=[];G.cur.hints=[];G.order=G.mode===2?(G.round%2?[0,1]:[1,0]):[0];G.turn=0;G.swapped=false;ask()}
 
@@ -1247,7 +1279,7 @@ function tapWords(el,hl,fit){if(!ACT().taps||!el)return;const t=el.textContent;e
 function ask(){setAct(G.diff);const pi=G.order[G.turn];const c=G.cur;TIME=c.limit||timeFor(c.text);const t0=Date.now();let hints=0;c.hints[pi]=0;let warned=false;
   document.body.classList.add('play');
   app.innerHTML=`<section class="askv">
-  <div class="atop"><div class="arow"><span class="day">Day ${G.round}/${ROUNDS} · ${esc(STOPS[G.round-1])}</span><span class="who" style="color:${color(pi)}">${esc(G.players[pi].name)}'s shot</span></div>
+  <div class="atop"><div class="arow"><span class="day">Day ${G.round}/${ROUNDS} · ${esc(STOPS[G.round-1])}</span><span class="who" style="color:${color(pi)}">${esc(G.players[pi].name)}'s shot</span></div><div class="krow">${budgetChip(!!c.an.key)}</div>
    <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">+10</span></div></div>
   <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}${ACT().taps?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
   ${ansHTML()}
@@ -1342,6 +1374,7 @@ async function reveal(){const c=G.cur;loading('Tunde dey check una answers…',7
     ${x.r.feedback?`<p class="fb">${esc(x.r.feedback)}</p>`:''}
     <p class="ans">${esc(c.answers[i]||'')}</p></div>`}).join('')}</div>
   ${c.an.key?`<div class="ref"><b>In plain English</b><p>${esc(c.an.key.en)}</p></div>`:''}
+  <div class="row" style="margin-top:8px">${budgetChip(!!c.an.key)}</div>
   <div class="legend"><span><span class="w ok">green</span> cracked, pigeon down</span><span><span class="w bad">red</span> missed, pigeon got away</span></div>
   <p class="hint" id="hint" aria-live="polite">Tap a green or red Pidgin word to see wetin e mean.</p>
   <div class="row"><button class="btn" id="next">${G.round<ROUNDS?'Next round':'See final scores'}</button></div></section>`;
