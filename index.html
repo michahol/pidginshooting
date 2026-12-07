@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pidgin Shooting</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&family=Pacifico&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&family=Pacifico&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: lads-on-tour holiday banter meets a Lagos beach party
    IDEA: a trip diary: ten days from Lagos to Accra, a tori to crack each day
@@ -269,6 +269,14 @@ body.play{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 .r3 .k-123,.r3 .k-abc{flex:0 0 42px}.r3 .key[data-k=","]{flex:0 0 38px}.r3 .key[data-k="."]{flex:0 0 33px}.r3 .k-space{flex:1 1 0}
 .key.k-go{flex:0 0 72px;background:#4f77f6;color:#fff;font-size:16px;font-weight:500}
 .key.k-go.down{background:#3b62e0!important}
+</style>
+<style>
+/* glide trail, Easy-mode word taps, Gboard icons */
+.ktrail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.kb{position:relative}.key svg{display:block;margin:auto}
+.key.k-shift.on{background:light-dark(#d3e3fd,#0842a0);color:light-dark(#0b57d0,#d3e3fd)}
+.key,.sug,.kpop{font-family:Roboto,"Google Sans",system-ui,sans-serif}
+.tw{border-bottom:2px dotted var(--acc);cursor:pointer}.tw.seen{background:#ffd23f55;border-radius:4px}
 </style>
 <script>
 {
@@ -610,10 +618,10 @@ W3D.sequence=async({hits,total,hud,cheer,bang,haptic})=>{W3D.busy=true;skip=fals
 {
 const {judge,answerInfo,LEX,norm,stem}=window.__pidgin;const {articleList,grab,passageFrom,PRACTICE,PRACTICE3}=window.__wdt;
 const app=document.getElementById('app'),scoresEl=document.getElementById('scores');
-const ROUNDS=10,HINT_COST=5,MAX_HINTS=2;let TIME=75;
+const ROUNDS=10,HINT_COST=3,MAX_HINTS=3;let TIME=75;
 const DIFFS={easy:{n:1,label:'Easy',sub:'1 sentence'},normal:{n:2,label:'Normal',sub:'2 sentences'},hard:{n:3,label:'Hard',sub:'3 sentences'}};
 const diffN=()=>DIFFS[G.diff||'normal'].n;
-const timeFor=text=>Math.round(Math.min(130,Math.max(30,15+text.split(/\s+/).filter(Boolean).length*2.4)));
+const timeFor=text=>Math.round(Math.min(150,Math.max(40,20+text.split(/\s+/).filter(Boolean).length*3)));
 function splitS(t){return t.split(/(?<=[.!?…])\s+(?=[A-Z0-9"“])/).filter(Boolean)}
 function practiceFor(n){const i=(store.pi=(store.pi||0)+1)%PRACTICE.length;const s=[...splitS(PRACTICE[i]),PRACTICE3[i]];return {text:s.slice(0,n).join(' '),title:'Practice passage',url:'https://www.bbc.com/pidgin',live:false}}
 const PIDRE=/\b(di|dey|don|wey|dem|na|wetin|dis|dat|pipo|go|fit|wan|im|dia|una|sey|neva|tori|pikin)\b/gi;
@@ -626,7 +634,7 @@ const save=()=>{try{localStorage.setItem('pshoot',JSON.stringify(store))}catch(e
 const DEFAULT_HELPER='https://pidginshooting.michaelholzer33.workers.dev';
 const SAME=/^https?:$/.test(location.protocol)&&!/claude\.ai|claudeusercontent/.test(location.host)?location.origin:null;
 window.HELPER=(store.helper||SAME||DEFAULT_HELPER).replace(/\/+$/,'');window.HELPER_OK=false;let AI_OK=false;
-const G={diff:store.diff||'normal',mode:store.mode||2,names:store.names||['Player 1','Player 2'],players:[],round:0,urls:[],queue:[],live:true,pi:0,cur:null};
+const G={diff:store.diff||'easy',mode:store.mode||2,names:store.names||['Player 1','Player 2'],players:[],round:0,urls:[],queue:[],live:true,pi:0,cur:null};
 const color=i=>i?'var(--p2)':'var(--p1)';
 
 /* ---------- helper (Cloudflare Worker) ---------- */
@@ -651,7 +659,8 @@ const SYNMAP=new Map();for(const g of SYN.split('|')){const st=g.split(' ').map(
 function stemW(w){return stem(w)}
 function stemW_old(w){w=norm(w);if(w.length>5&&w.endsWith('ing'))return w.slice(0,-3);if(w.length>4&&w.endsWith('ed'))return w.slice(0,-2);if(w.length>4&&w.endsWith('es'))return w.slice(0,-2);if(w.length>3&&w.endsWith('s')&&!w.endsWith('ss'))return w.slice(0,-1);if(w.length>5&&w.endsWith('ly'))return w.slice(0,-2);return w}
 function info(ans){const A=answerInfo(ans);for(const x of [...A.stems]){const g=SYNMAP.get(x);if(g)g.forEach(y=>A.stems.add(y))}A.list=[...A.stems];return A}
-function hitW(w,A){if(judge(w,A).st!=='bad')return true;const k=stemW(w);return k.length>=4&&A.list.some(a=>a.length>k.length&&a.includes(k))}
+function lev2(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function hitW(w,A){if(judge(w,A).st!=='bad')return true;const nk=norm(w);if(nk.length>=7&&A.list.some(a=>lev2(a,stemW(nk))<=2))return true;if((LEX[nk]||[]).some(o=>o.length>=7&&A.list.some(a=>lev2(a,stemW(o))<=2)))return true;const k=stemW(w);return k.length>=4&&A.list.some(a=>a.length>k.length&&a.includes(k))}
 const coreOf=raw=>raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
 function concepts(text){const seen=new Set(),out=[];for(const raw of text.split(/\s+/)){const w=coreOf(raw);const k=norm(w);if(!k||seen.has(k)||STOP.has(k)||GRAM.has(k)||NEUTRAL_W.has(k))continue;if(k.length<2&&!/\d/.test(k))continue;seen.add(k);out.push(w)}return out}
 const NEUTRAL_W=new Set(['o','oo','ooo','sef','abi','ehn','ehen','oya','shey','jare','kwa','ke','oh','ah']);
@@ -681,16 +690,16 @@ function prefetch(){while(G.queue.length<3)G.queue.push(makeRound())}
 /* ---------- scoring ---------- */
 function gradeOne(c,ans){const A=info(ans);
   const cs=c.an.concepts.map(w=>({w,ok:hitW(w,A)}));const got=cs.filter(x=>x.ok).length;const pct=cs.length?got/cs.length:0;
-  const meaning=Math.round(60*Math.min(1,pct/0.9));
-  const gems=meaning>=15?c.an.gems.filter(g=>judge(g.pidgin,A).st==='ok').map(g=>g.pidgin):[];
+  const meaning=Math.round(60*Math.min(1,pct/0.7));
+  const gems=meaning>=10?c.an.gems.filter(g=>judge(g.pidgin,A).st==='ok').map(g=>g.pidgin):[];
   const lit=new Set();for(const raw of c.text.split(/\s+/)){const k=norm(coreOf(raw));if(!k)continue;lit.add(stemW(k));(LEX[k]||[]).slice(0,1).forEach(o=>lit.add(stemW(o)))}
   const aw=(ans.match(/[\p{L}']+/gu)||[]).map(w=>norm(w)).filter(w=>w&&!STOP.has(w));const novel=aw.length?aw.filter(w=>!lit.has(stemW(w))).length/aw.length:0;
-  const own=meaning>=45&&novel>=0.3;const miss=cs.filter(x=>!x.ok).map(x=>x.w);
+  const own=meaning>=40&&novel>=0.25;const miss=cs.filter(x=>!x.ok).map(x=>x.w);
   const feedback=!ans.trim()?'No shot fired.':!miss.length?'Clean shot! You covered every key idea.':meaning>=45?`So close. You only missed: ${miss.slice(0,3).join(', ')}.`:meaning>=25?`You get di gist. Missed: ${miss.slice(0,4).join(', ')}.`:`Wahala! Key ideas missed: ${miss.slice(0,4).join(', ')}.`;
   return {meaning,gems,own_words:own,feedback,concepts:cs}}
 async function gradeAll(c,answers){return answers.map(a=>gradeOne(c,a))}
 window.__grade={gradeOne,analyze};
-const rank=m=>m>=55?'Absolute Legend':m>=45?'Sharp Pesin':m>=30?'Proper Sound':m>=15?'Small Small':'Wahala, Mate';
+const rank=m=>m>=50?'Absolute Legend':m>=38?'Sharp Pesin':m>=25?'Proper Sound':m>=12?'Small Small':'Wahala, Mate';
 
 function renderScores(active=-1){scoresEl.innerHTML=G.players.map((p,i)=>`<span class="chip ${i===active?'on':''}"><i class="dot" style="background:${color(i)}"></i>${esc(p.name)} · <b data-sc="${i}">${p.score}</b>${p.streak>=2?`<em class="fire" title="streak">×${p.streak}</em>`:''}</span>`).join('')}
 function loading(msg,pct){unplay();app.innerHTML=`<section class="card"><div class="band"></div><p class="status">${esc(msg)}</p><div class="bar"><i style="width:${pct}%"></i></div></section>`}
@@ -882,7 +891,7 @@ function askOnline(){ON.screen='ask';const c=ON.cur,f=opp()||{name:'Mate',id:''}
   <div class="vs"><div class="side" style="border-color:var(--p1)"><b>You</b><span>${st(ON.pid).score}</span><em id="st-me">${ON.answered?'locked in':'your shot'}</em></div><div class="side" style="border-color:var(--p2)"><b>${esc(f.name)}</b><span>${st(f.id).score}</span><em id="st-op" class="${ON.locked.has(f.id)?'lk':''}">${ON.locked.has(f.id)?'locked in':'thinking…'}</em></div></div>
   <div class="atop"><div class="arow"><span class="day">Day ${ON.round+1}/${ON.of} · ${esc(STOPS[ON.round%STOPS.length])}</span></div>
    <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">+10</span></div></div>
-  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}<ul class="hints" id="hints"></ul></div>
+  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}${(G.diff||'easy')==='easy'?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
   <div id="inbox"></div></section>`;
   const fit=()=>{const ap=app.querySelector('#apass'),pt=app.querySelector('#ptext');if(!ap)return;let fz=20;pt.style.fontSize=fz+'px';while(ap.scrollHeight>ap.clientHeight&&fz>14){fz--;pt.style.fontSize=fz+'px'}};
   const ring=app.querySelector('#ring'),secs=app.querySelector('#secs'),spd=app.querySelector('#spd');const inbox=app.querySelector('#inbox');
@@ -892,7 +901,7 @@ function askOnline(){ON.screen='ask';const c=ON.cur,f=opp()||{name:'Mate',id:''}
   inbox.style.display='contents';
   inbox.innerHTML=`${ansHTML()}
   <div class="abtns">${c.an.gems.length?`<button class="btn ghost" id="hint">Ask Tunde −${HINT_COST}</button>`:''}<button class="btn" id="sub">Pull!</button></div>${kbHTML()}`;
-  fit();
+  fit();tapWords(app.querySelector('#ptext'),app.querySelector('#hints'),fit);
   let lastSent=0,sendT=null;
   const kit=answerKit(app,{predict:predictor(c.text),onGo:()=>submit(false),onSize:fit,onChange:t=>{
     clearTimeout(sendT);const go=()=>{lastSent=Date.now();osend({t:'typing',n:t.length})};if(Date.now()-lastSent>500)go();else sendT=setTimeout(go,500)}});const box=kit.box;
@@ -906,8 +915,8 @@ function askOnline(){ON.screen='ask';const c=ON.cur,f=opp()||{name:'Mate',id:''}
 
 async function onReveal(m){ON.screen='reveal';clearInterval(timer);unplay();const c=ON.cur;const order=[ON.pid,...ON.players.map(p=>p.id).filter(id=>id!==ON.pid)];
   const rows=order.map(id=>{const a=m.answers[id]||{text:'',secs:120,hints:0};const r=gradeOne(c,a.text);const p=st(id);
-    const LIM=ON.limit||75;const gemPts=6*r.gems.length,own=r.own_words?10:0,speed=r.meaning>=30?Math.round(10*Math.max(0,LIM-a.secs)/LIM):0;
-    p.streak=r.meaning>=40?p.streak+1:0;p.bestStreak=Math.max(p.bestStreak,p.streak);const streak=p.streak>=2?Math.min(20,5*(p.streak-1)):0,hint=-HINT_COST*(a.hints||0);
+    const LIM=ON.limit||75;const gemPts=6*r.gems.length,own=r.own_words?10:0,speed=r.meaning>=20?Math.round(10*Math.max(0,LIM-a.secs)/LIM):0;
+    p.streak=r.meaning>=30?p.streak+1:0;p.bestStreak=Math.max(p.bestStreak,p.streak);const streak=p.streak>=2?Math.min(20,5*(p.streak-1)):0,hint=-HINT_COST*(a.hints||0);
     const total=Math.max(0,r.meaning+gemPts+own+speed+streak+hint);p.score+=total;p.mean+=r.meaning;p.gems+=r.gems.length;p.gemTot+=c.an.gems.length;p.hintsUsed+=(a.hints||0);
     const name=id===ON.pid?'You':(ON.players.find(x=>x.id===id)?.name||'Mate');
     if(id===ON.pid)achRound({...p,name:me().name},r,total,a.secs,a.hints||0,c.an.gems.length,'');
@@ -1032,48 +1041,75 @@ function predictor(passage){const vocab=new Map();
   for(const raw of passage.split(/\s+/)){const w=raw.replace(/^[^\p{L}]+|[^\p{L}']+$/gu,'');if(!w)continue;const k=w.toLowerCase();
     if(LEX[k]&&PIDGIN_ONLY.has(k)){LEX[k].filter(x=>x!=='__ING__'&&x.length>2).forEach(x=>addW(x,1500))}else if(!PIDGIN_ONLY.has(k))addW(w,2200,/^[A-Z]/.test(w)&&!/^(Di|Dem|Dis|Na|Im|E)$/.test(w)?w:k)}
   for(const [k,n] of LEARN)addW(k,1200+n*40);
-  return text=>{const m=text.match(/([A-Za-z']*)$/);const part=m[1];const before=text.slice(0,text.length-part.length);const startS=!before.trim()||/[.!?]\s*$/.test(before);
+  const fn=text=>{const m=text.match(/([A-Za-z']*)$/);const part=m[1];const before=text.slice(0,text.length-part.length);const startS=!before.trim()||/[.!?]\s*$/.test(before);
     const cap=w=>(startS||/^[A-Z]/.test(part))&&w[0]===w[0].toLowerCase()?w[0].toUpperCase()+w.slice(1):w;
     if(!part){const prev=(before.trim().match(/([A-Za-z']+)$/)||[])[1];const list=startS?NEXT._:(NEXT[(prev||'').toLowerCase()]||['the','and','to']);return {part,list:list.map(cap),literal:false}}
     const p=part.toLowerCase();const hits=[];for(const [k,v] of vocab)if(k.startsWith(p)&&k!==p)hits.push(v);
     hits.sort((a,b)=>b.s-a.s||a.w.length-b.w.length);const known=vocab.has(p);
     const list=hits.slice(0,known?2:3).map(h=>cap(h.w));if(known)list.unshift(cap(vocab.get(p).w));
-    return {part,list:list.slice(0,3),literal:!known}}}
+    return {part,list:list.slice(0,3),literal:!known}};fn.vocab=vocab;return fn}
 
-function keyboard(kbEl,onChange,predict,onGo){const S={text:'',layer:'',shift:true,caps:false,lastShift:0,lastSpace:0};
+const ICON={shift:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4 4 13h5v7h6v-7h5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  shiftOn:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4 4 13h5v7h6v-7h5z" fill="currentColor"/></svg>',
+  caps:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3 4 12h5v5h6v-5h5z" fill="currentColor"/><path d="M8 20h8" stroke="currentColor" stroke-width="2"/></svg>',
+  del:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5h12v14H8l-6-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m11 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  enter:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 5v7H6m4-4-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+function keyboard(kbEl,onChange,predict,onGo){const S={text:'',layer:'',shift:true,caps:false,lastShift:0,lastSpace:0,glided:null};
   const auto=()=>{if(S.caps)return;S.shift=S.layer==='abc'&&(S.text===''||/[.!?]\s$/.test(S.text))};
-  let pop=null;
+  let pop=null,trail=null,tctx=null,rects=[];
   const DIG={q:'1',w:'2',e:'3',r:'4',t:'5',y:'6',u:'7',i:'8',o:'9',p:'0','.':"'"};
-  const draw=layer=>{S.layer=layer;kbEl.dataset.l=layer;kbEl.innerHTML=(predict?'<div class="kbs"><button type="button" class="sug" data-s="0"></button><button type="button" class="sug mid" data-s="1"></button><button type="button" class="sug" data-s="2"></button></div>':'')+LAYERS[layer].map((r,ri)=>`<div class="kr r${ri}">${r.map(k=>`<button type="button" class="key ${KLAB[k]?'sp k-'+k:'ch'}" data-k="${esc(k)}" aria-label="${k==='del'?'Backspace':k==='shift'?'Shift':k==='space'?'Space':k==='go'?'Go':esc(k)}"${DIG[k]&&layer==='abc'?` data-alt="${DIG[k]}"`:''}>${esc(KLAB[k]||k)}</button>`).join('')}</div>`).join('');
-    pop=document.createElement('div');pop.className='kpop';pop.setAttribute('aria-hidden','true');kbEl.append(pop);labels()};
-  let SUG=[];const strip=()=>{if(!predict)return;const r=predict(S.text);SUG=r.list;const bs=kbEl.querySelectorAll('.sug');
-    const order=r.part&&r.literal?[r.part,...r.list]:r.list;const slots=[order[1],order[0],order[2]];if(r.part&&r.literal){slots[0]='“'+r.part+'”';slots[1]=r.list[0];slots[2]=r.list[1]}
-    SUG=[r.part&&r.literal?r.part:slots[0],slots[1],slots[2]];bs.forEach((b,i)=>{b.textContent=slots[i]||'';b.disabled=!slots[i]})};
-  const useSug=i=>{const w=SUG[i];if(!w)return;const m=S.text.match(/([A-Za-z']*)$/);S.text=S.text.slice(0,S.text.length-m[1].length)+w+' ';auto();labels();onChange(S.text)};
+  const lab=k=>k==='shift'?ICON.shift:k==='del'?ICON.del:k==='go'?'Go':k==='space'?'':k==='123'?'?123':k==='abc'?'ABC':esc(k);
+  const draw=layer=>{S.layer=layer;kbEl.dataset.l=layer;kbEl.innerHTML=(predict?'<div class="kbs"><button type="button" class="sug" data-s="0"></button><button type="button" class="sug mid" data-s="1"></button><button type="button" class="sug" data-s="2"></button></div>':'')+
+    LAYERS[layer].map((r,ri)=>`<div class="kr r${ri}">${r.map(k=>`<button type="button" class="key ${KLAB[k]?'sp k-'+k:'ch'}" data-k="${esc(k)}" aria-label="${k==='del'?'Backspace':k==='shift'?'Shift':k==='space'?'Space':k==='go'?'Submit':esc(k)}"${DIG[k]&&layer==='abc'?` data-alt="${DIG[k]}"`:''}>${lab(k)}</button>`).join('')}</div>`).join('');
+    pop=document.createElement('div');pop.className='kpop';pop.setAttribute('aria-hidden','true');kbEl.append(pop);
+    trail=document.createElement('canvas');trail.className='ktrail';trail.setAttribute('aria-hidden','true');kbEl.append(trail);tctx=trail.getContext('2d');labels()};
+  let SUG=[];const strip=()=>{if(!predict)return;const bs=kbEl.querySelectorAll('.sug');let slots;
+    if(S.glided){const g=S.glided;slots=[g.alts[0],g.best,g.alts[1]];SUG=slots}
+    else{const r=predict(S.text);if(r.part&&r.literal){slots=['“'+r.part+'”',r.list[0],r.list[1]];SUG=[r.part,r.list[0],r.list[1]]}else{slots=[r.list[1],r.list[0],r.list[2]];SUG=slots}}
+    bs.forEach((b,i)=>{b.textContent=slots[i]||'';b.disabled=!slots[i]})};
+  const useSug=i=>{const w=SUG[i];if(!w)return;
+    if(S.glided){S.text=S.text.slice(0,S.glided.at)+w+' ';S.glided=null}else{const m=S.text.match(/([A-Za-z']*)$/);S.text=S.text.slice(0,S.text.length-m[1].length)+w+' '}auto();labels();onChange(S.text)};
   const labels=()=>{strip();const up=S.shift||S.caps;kbEl.querySelectorAll('.key.ch').forEach(b=>{const k=b.dataset.k;b.textContent=up?k.toUpperCase():k});
-    const sh=kbEl.querySelector('.k-shift');if(sh){sh.classList.toggle('on',up);sh.classList.toggle('caps',S.caps)}};
+    const sh=kbEl.querySelector('.k-shift');if(sh){sh.classList.toggle('on',up);sh.classList.toggle('caps',S.caps);sh.innerHTML=S.caps?ICON.caps:up?ICON.shiftOn:ICON.shift}};
   const showPop=b=>{const kr=kbEl.getBoundingClientRect(),r=b.getBoundingClientRect();pop.textContent=b.textContent;
-    const w=Math.max(r.width*1.25,44);pop.style.width=w+'px';pop.style.height=(r.height*1.55)+'px';
-    let x=r.left-kr.left+r.width/2-w/2;x=Math.max(2,Math.min(kr.width-w-2,x));pop.style.left=x+'px';pop.style.top=(r.top-kr.top-r.height*1.55-4+r.height*.35)+'px';pop.classList.add('show')};
+    const w=Math.max(r.width*1.2,40);pop.style.width=w+'px';pop.style.height=(r.height*1.5)+'px';
+    let x=r.left-kr.left+r.width/2-w/2;x=Math.max(2,Math.min(kr.width-w-2,x));pop.style.left=x+'px';pop.style.top=(r.top-kr.top-r.height*1.5+r.height*.42)+'px';pop.classList.add('show')};
   const hidePop=()=>{pop&&pop.classList.remove('show')};
-  const press=(k)=>{
+  const press=(k)=>{if(k!=='shift')S.glided=null;
+    if(k==='go'){onGo&&onGo();return}
     if(k==='del'){S.text=S.text.slice(0,-1)}
     else if(k==='shift'){const now=Date.now();if(now-S.lastShift<320){S.caps=true;S.shift=true}else if(S.caps){S.caps=false;S.shift=false}else S.shift=!S.shift;S.lastShift=now;labels();onChange(S.text);return}
-    else if(k==='go'){onGo&&onGo();return}
     else if(k==='123'){draw('num');return}else if(k==='abc'){draw('abc');auto();labels();return}
     else if(k==='space'){const now=Date.now();if(/[\p{L}\p{N}] $/u.test(S.text)&&now-S.lastSpace<380){S.text=S.text.slice(0,-1)+'. '}else if(S.text&&!S.text.endsWith(' '))S.text+=' ';S.lastSpace=now}
-    else{S.text+=(S.shift||S.caps)?k.toUpperCase():k;if(S.shift&&!S.caps)S.shift=false}
+    else{if(/[.,!?]/.test(k)&&S.text.endsWith(' ')&&/\w $/.test(S.text))S.text=S.text.slice(0,-1);S.text+=(S.shift||S.caps)?k.toUpperCase():k;if(S.shift&&!S.caps)S.shift=false}
     auto();labels();onChange(S.text)};
-  let rep=null,repT=null,down=null;const stop=()=>{clearTimeout(repT);clearInterval(rep);rep=repT=null};
-  const release=()=>{stop();clearTimeout(lp);if(down){const d=down;down=null;setTimeout(()=>d.classList.remove('down'),40)}setTimeout(hidePop,60)};
-  let lp=null;kbEl.addEventListener('pointerdown',e=>{const sg=e.target.closest('.sug');if(sg){e.preventDefault();if(sg.disabled)return;haptic(12);sg.classList.add('down');setTimeout(()=>sg.classList.remove('down'),120);useSug(+sg.dataset.s);return}
-    const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();clearTimeout(lp);if(b.dataset.alt){lp=setTimeout(()=>{haptic(20);S.text=S.text.slice(0,-1)+b.dataset.alt;pop.textContent=b.dataset.alt;auto();labels();onChange(S.text)},420)}try{b.releasePointerCapture&&b.releasePointerCapture(e.pointerId)}catch(x){}
-    haptic(12);if(down)down.classList.remove('down');down=b;b.classList.add('down');const k=b.dataset.k;if(b.classList.contains('ch'))showPop(b);else hidePop();press(k);
+  /* glide typing: match the path of keys to words in the vocabulary */
+  const glideMatch=path=>{const vocab=predict&&predict.vocab;if(!vocab||path.length<2)return [];const P=path.join(''),f=P[0],l=P[P.length-1];const out=[];
+    for(const [k,v] of vocab){if(k[0]!==f||k[k.length-1]!==l||!/^[a-z']+$/.test(k)||k.length>P.length+3)continue;const w=k.replace(/'/g,'');let j=0,ok=true;
+      for(const ch of w){while(j<P.length&&P[j]!==ch)j++;if(j>=P.length){ok=false;break}}if(!ok)continue;out.push({w:v.w,s:v.s+500*w.length/P.length-Math.abs(P.length-w.length)*8})}
+    out.sort((a,b)=>b.s-a.s);return out.slice(0,3).map(x=>x.w)};
+  let G=null;const keyAt=(x,y)=>{for(const r of rects)if(x>=r.l&&x<=r.r&&y>=r.t&&y<=r.b)return r.k;let best=null,bd=1e9;for(const r of rects){const d=Math.hypot(x-(r.l+r.r)/2,y-(r.t+r.b)/2);if(d<bd){bd=d;best=r.k}}return bd<40?best:null};
+  const drawTrail=()=>{const kr=kbEl.getBoundingClientRect();const dpr=devicePixelRatio||1;if(trail.width!==kr.width*dpr){trail.width=kr.width*dpr;trail.height=kr.height*dpr}tctx.setTransform(dpr,0,0,dpr,0,0);tctx.clearRect(0,0,kr.width,kr.height);
+    if(!G||!G.glide)return;tctx.lineCap='round';tctx.lineJoin='round';const pts=G.pts.slice(-40);for(let i=1;i<pts.length;i++){tctx.strokeStyle=`rgba(26,115,232,${.25+.75*i/pts.length})`;tctx.lineWidth=3+5*i/pts.length;tctx.beginPath();tctx.moveTo(pts[i-1].x-kr.left,pts[i-1].y-kr.top);tctx.lineTo(pts[i].x-kr.left,pts[i].y-kr.top);tctx.stroke()}};
+  let rep=null,repT=null,down=null,lp=null;const stop=()=>{clearTimeout(repT);clearInterval(rep);rep=repT=null};
+  const release=e=>{stop();clearTimeout(lp);if(down){const d=down;down=null;setTimeout(()=>d.classList.remove('down'),40)}setTimeout(hidePop,60);
+    if(G&&G.glide){const words=glideMatch(G.path);S.text=S.text.slice(0,G.before);if(words.length){const sp=S.text&&!/\s$/.test(S.text)?' ':'';const at=S.text.length+sp.length;
+        let w=words[0];const startS=!S.text.trim()||/[.!?]\s*$/.test(S.text);if(G.upper||startS)w=w[0].toUpperCase()+w.slice(1);S.text+=sp+w+' ';S.glided={at,best:w,alts:words.slice(1).map(x=>startS||G.upper?x[0].toUpperCase()+x.slice(1):x)};haptic(10)}
+      auto();labels();onChange(S.text)}G=null;drawTrail()};
+  kbEl.addEventListener('pointerdown',e=>{const sg=e.target.closest('.sug');if(sg){e.preventDefault();if(sg.disabled)return;haptic(12);sg.classList.add('down');setTimeout(()=>sg.classList.remove('down'),120);useSug(+sg.dataset.s);return}
+    const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();clearTimeout(lp);
+    if(b.dataset.alt){lp=setTimeout(()=>{if(G&&G.glide)return;haptic(20);S.text=S.text.slice(0,-1)+b.dataset.alt;pop.textContent=b.dataset.alt;auto();labels();onChange(S.text)},420)}
+    haptic(12);if(down)down.classList.remove('down');down=b;b.classList.add('down');const k=b.dataset.k;
+    if(b.classList.contains('ch')&&S.layer==='abc'&&predict){rects=[...kbEl.querySelectorAll('.key.ch')].map(x=>{const r=x.getBoundingClientRect();return {k:x.dataset.k,l:r.left,r:r.right,t:r.top,b:r.bottom}});
+      G={path:[k],pts:[{x:e.clientX,y:e.clientY}],before:S.text.length,upper:S.shift||S.caps,glide:false,x0:e.clientX,y0:e.clientY};try{kbEl.setPointerCapture(e.pointerId)}catch(x){}}
+    if(b.classList.contains('ch'))showPop(b);else hidePop();press(k);
     if(k==='del'){stop();repT=setTimeout(()=>{rep=setInterval(()=>{haptic(6);press('del')},70)},380)}});
-  ['pointerup','pointercancel','pointerleave'].forEach(ev=>kbEl.addEventListener(ev,release));
+  kbEl.addEventListener('pointermove',e=>{if(!G)return;G.pts.push({x:e.clientX,y:e.clientY});const k=keyAt(e.clientX,e.clientY);if(k&&k!==G.path[G.path.length-1])G.path.push(k);
+    if(!G.glide&&(G.path.length>=2&&Math.hypot(e.clientX-G.x0,e.clientY-G.y0)>24)){G.glide=true;clearTimeout(lp);hidePop();if(down){down.classList.remove('down');down=null}}if(G.glide)drawTrail()});
+  ['pointerup','pointercancel'].forEach(ev=>kbEl.addEventListener(ev,release));
   kbEl.addEventListener('contextmenu',e=>e.preventDefault());
   draw('abc');
-  return {press,get text(){return S.text},type(ch){S.text+=ch;auto();labels();onChange(S.text)},back(){press('del')}}}
+  return {press,get text(){return S.text},type(ch){S.glided=null;S.text+=ch;auto();labels();onChange(S.text)},back(){press('del')}}}
 
 /* ---------- answer box: the phone's own keyboard (Gboard etc.) or the built-in one ---------- */
 let NATIVEKB=store.nativekb!==false,vvOff=null;
@@ -1100,18 +1136,22 @@ function answerKit(root,o){const box=root.querySelector('#ans');
   document.addEventListener('keydown',keyHandler);
   return {box,get text(){return kb.text},warn(m){haptic(40);box.classList.add('warn');ph.textContent=m;ph.style.display=kb.text?'none':''}}}
 
+function tapWords(el,hl,fit){if((G.diff||'easy')!=='easy'||!el)return;const t=el.textContent;el.innerHTML=t.split(/(\s+)/).map(w=>{const core=w.replace(/^[^\p{L}]+|[^\p{L}-]+$/gu,'');const k=norm(core);
+    return LEX[k]&&PIDGIN_ONLY.has(k)?w.replace(core,`<span class="tw" data-w="${esc(core)}">${esc(core)}</span>`):esc(w)}).join('');
+  const shown=new Set();el.addEventListener('pointerdown',e=>{const s=e.target.closest('.tw');if(!s)return;e.preventDefault();haptic(10);s.classList.add('seen');const k=norm(s.dataset.w);if(shown.has(k))return;shown.add(k);
+    const li=document.createElement('li');const b=document.createElement('b');b.textContent=s.dataset.w;li.append(b,' = '+LEX[k].filter(x=>x!=='__ING__').slice(0,3).join(' / '));hl.append(li);fit&&fit()})}
 function ask(){const pi=G.order[G.turn];const c=G.cur;TIME=c.limit||timeFor(c.text);const t0=Date.now();let hints=0;c.hints[pi]=0;let warned=false;
   document.body.classList.add('play');
   app.innerHTML=`<section class="askv">
   <div class="atop"><div class="arow"><span class="day">Day ${G.round}/${ROUNDS} · ${esc(STOPS[G.round-1])}</span><span class="who" style="color:${color(pi)}">${esc(G.players[pi].name)}'s shot</span></div>
    <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">+10</span></div></div>
-  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}<ul class="hints" id="hints"></ul></div>
+  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}${(G.diff||'easy')==='easy'?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
   ${ansHTML()}
   <div class="abtns">${c.an.gems.length?`<button class="btn ghost" id="hint">Ask Tunde −${HINT_COST}</button>`:''}${G.turn===0&&!G.swapped?'<button class="btn ghost" id="swap">New tori</button>':''}<button class="btn" id="sub">Pull!</button></div>
   ${kbHTML()}</section>`;
   const ring=app.querySelector('#ring'),secs=app.querySelector('#secs'),spd=app.querySelector('#spd');
   const fit=()=>{const ap=app.querySelector('#apass'),pt=app.querySelector('#ptext');if(!ap)return;let f=20;pt.style.fontSize=f+'px';while(ap.scrollHeight>ap.clientHeight&&f>14){f-=1;pt.style.fontSize=f+'px'}};
-  fit();addEventListener('resize',fit,{once:true});
+  fit();addEventListener('resize',fit,{once:true});tapWords(app.querySelector('#ptext'),app.querySelector('#hints'),fit);
   const kit=answerKit(app,{predict:predictor(c.text),onGo:()=>submit(false),onSize:fit});const box=kit.box;
   clearInterval(timer);timer=setInterval(()=>{const left=Math.max(0,TIME-(Date.now()-t0)/1000);secs.textContent=Math.ceil(left);ring.style.width=(left/TIME*100)+'%';ring.classList.toggle('low',left<Math.min(15,TIME*.25));spd.textContent=left>0?`+${Math.round(10*left/TIME)}`:'+0';
     if(left<=10&&!warned){warned=true;haptic(60);box.classList.add('hurry')}if(left<=0)submit(true)},250);
@@ -1175,8 +1215,8 @@ function highlight(text,gems,got){const ranges=[];for(const g of gems){const m=g
 
 async function reveal(){const c=G.cur;loading('Tunde dey check una answers…',70);
   const answers=G.players.map((p,i)=>c.answers[i]||'');const R=await gradeAll(c,answers);
-  const rows=G.players.map((p,i)=>{const r=R[i];const gemPts=6*r.gems.length,own=r.own_words?10:0,speed=r.meaning>=30?Math.round(10*Math.max(0,(c.limit||TIME)-(c.secs[i]||c.limit||TIME))/(c.limit||TIME)):0;
-    p.streak=r.meaning>=40?p.streak+1:0;p.bestStreak=Math.max(p.bestStreak,p.streak);const streak=p.streak>=2?Math.min(20,5*(p.streak-1)):0;const hint=-HINT_COST*(c.hints[i]||0);
+  const rows=G.players.map((p,i)=>{const r=R[i];const gemPts=6*r.gems.length,own=r.own_words?10:0,speed=r.meaning>=20?Math.round(10*Math.max(0,(c.limit||TIME)-(c.secs[i]||c.limit||TIME))/(c.limit||TIME)):0;
+    p.streak=r.meaning>=30?p.streak+1:0;p.bestStreak=Math.max(p.bestStreak,p.streak);const streak=p.streak>=2?Math.min(20,5*(p.streak-1)):0;const hint=-HINT_COST*(c.hints[i]||0);
     const total=Math.max(0,r.meaning+gemPts+own+speed+streak+hint);p.score+=total;p.hintsUsed=(p.hintsUsed||0)+(c.hints[i]||0);achRound(p,r,total,c.secs[i]||TIME,c.hints[i]||0,c.an.gems.length);p.mean+=r.meaning;p.gems+=r.gems.length;p.gemTot+=c.an.gems.length;
     return {r,total,parts:[['Meaning',r.meaning,`${r.meaning}/60`],['Pigeons shot',gemPts,`${r.gems.length}/${c.an.gems.length}`],['Own words',own,''],['Speed',speed,''],['Streak',streak,p.streak>=2?`×${p.streak}`:''],['Hints',hint,'']]}});
   await cine(G.players.map((p,i)=>({label:G.mode===2?`${p.name}'s shot`:'Your shot',hits:rows[i].r.gems.length,total:c.an.gems.length})));
