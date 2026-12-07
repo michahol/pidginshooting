@@ -124,7 +124,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:46px;pointe
 .scene{border-radius:22px;border-color:var(--ink)}.scene .tally{background:var(--wave);color:#06222e}
 .rank{background:var(--acc);color:#fff}
 .hints li{background:var(--foam);border-color:var(--ink);color:#0b3a4a;border-radius:999px}
-.k.y,.k.n{border-radius:999px}
+.k.y,.k.n{border-radius:999px}.k small{font-weight:600;opacity:.8;font-size:11px}
 .ref,.cover{border-radius:22px}
 .fire{background:var(--acc);color:#fff}
 .bar{border-radius:999px}.bar i{background:linear-gradient(90deg,var(--wave),#7fe3ee)}
@@ -629,15 +629,23 @@ W3D.sequence=async({hits,total,hud,cheer,bang,haptic})=>{W3D.busy=true;skip=fals
 {
 const {judge,answerInfo,LEX,norm,stem}=window.__pidgin;const {articleList,grab,passageFrom,PRACTICE,PRACTICE3}=window.__wdt;
 const app=document.getElementById('app'),scoresEl=document.getElementById('scores');
-const ROUNDS=10,HINT_COST=3,MAX_HINTS=3;let TIME=75;
-const DIFFS={easy:{n:1,label:'Easy',sub:'1 sentence'},normal:{n:2,label:'Normal',sub:'2 sentences'},hard:{n:3,label:'Hard',sub:'3 sentences'}};
-const diffN=()=>DIFFS[G.diff||'normal'].n;
-const timeFor=text=>Math.round(Math.min(150,Math.max(40,20+text.split(/\s+/).filter(Boolean).length*3)));
+const ROUNDS=10;let TIME=60,HINT_COST=3,MAX_HINTS=2,ACTD='easy';
+/* one sentence per question; difficulty = sentence length + Pidgin density + timer + how strict the judge is + how much help you get */
+const DIFFS={easy:{label:'Easy',sub:'Short sentence, free word taps',band:[6,16],minPid:1,tf:[25,3.2],full:.7,hint:[2,3],taps:true},
+  normal:{label:'Normal',sub:'Medium sentence',band:[11,24],minPid:2,tf:[20,2.6],full:.8,hint:[3,2]},
+  hard:{label:'Hard',sub:'Long, heavy Pidgin',band:[17,36],minPid:3,tf:[15,2.1],full:.9,hint:[5,1]}};
+const ACT=()=>DIFFS[ACTD]||DIFFS.easy;
+function setAct(d){ACTD=DIFFS[d]?d:'easy';HINT_COST=ACT().hint[0];MAX_HINTS=ACT().hint[1]}
+const diffN=()=>1;
+const timeFor=(text,d=ACTD)=>{const D=DIFFS[d]||DIFFS.easy;return Math.round(Math.min(140,Math.max(30,D.tf[0]+text.split(/\s+/).filter(Boolean).length*D.tf[1])))};
 function splitS(t){return t.split(/(?<=[.!?…])\s+(?=[A-Z0-9"“])/).filter(Boolean)}
-function practiceFor(n){const i=(store.pi=(store.pi||0)+1)%PRACTICE.length;const s=[...splitS(PRACTICE[i]),PRACTICE3[i]];return {text:s.slice(0,n).join(' '),title:'Practice passage',url:'https://www.bbc.com/pidgin',live:false}}
-const PIDRE=/\b(di|dey|don|wey|dem|na|wetin|dis|dat|pipo|go|fit|wan|im|dia|una|sey|neva|tori|pikin)\b/gi;
-function cutWindow(sents,n,used){const R={1:[7,32],2:[14,48],3:[22,68]}[n];const c=[];for(let i=0;i+n<=sents.length;i++){const t=sents.slice(i,i+n).join(' ');const w=wc(t);if(w<R[0]||w>R[1]||used.has(t))continue;const pid=(t.match(PIDRE)||[]).length;if(pid<Math.min(2,n))continue;c.push(t)}
-  return c.length?c[Math.random()*Math.min(4,c.length)|0]:null}
+const PIDRE=/\b(di|dey|don|wey|dem|na|wetin|dis|dat|pipo|go|fit|wan|im|dia|una|sey|neva|tori|pikin|goment|moni|kontri|wahala|comot|waka|sabi|japa)\b/gi;
+const GEM_BLOCK=new Set('di dis dat dem den im am dia una unu wey dey don na naim nai go fit wan bin wen e kon sey say for wit no make mek get come take give tell tok talk carry ontop becos bicos wetin'.split(' '));
+const RAREISH=/\b(wahala|japa|katakata|gbege|sabi|comot|waka|chop|kpai|yawa|ogbonge|kpatakpata|jaguda|tiff|sama|oyibo|wella|sotey|belle|troway|gree|vex)\b/i;
+function sentScore(t,D,used){const w=wc(t);if(w<D.band[0]||w>D.band[1]||used.has(t))return -1;if(!/^["“‘']?[A-Z0-9]/.test(t)||/^(Wia dis foto|Dis tori|Credit|Image)/i.test(t))return -1;
+  const pid=(t.match(PIDRE)||[]).length;if(pid<D.minPid)return -1;const rare=t.split(/\s+/).some(x=>{const k=norm(x.replace(/[^\p{L}-]/gu,''));return LEX[k]&&PIDGIN_ONLY.has(k)&&!GEM_BLOCK.has(k)});
+  return pid*2+(rare?4:0)+(RAREISH.test(t)?3:0)-Math.abs(w-(D.band[0]+D.band[1])/2)*.15+Math.random()*2}
+function pickSentence(sents,used){const D=ACT();let best=null,bs=-1;for(const t of sents){const sc=sentScore(t,D,used);if(sc>bs){bs=sc;best=t}}return best}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const wc=s=>s.split(/\s+/).filter(Boolean).length;
 let store={};try{store=JSON.parse(localStorage.getItem('pshoot')||'{}')}catch(e){}
@@ -675,7 +683,20 @@ function hitW(w,A){if(judge(w,A).st!=='bad')return true;const nk=norm(w);if(nk.l
 const coreOf=raw=>raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
 function concepts(text){const seen=new Set(),out=[];for(const raw of text.split(/\s+/)){const w=coreOf(raw);const k=norm(w);if(!k||seen.has(k)||STOP.has(k)||GRAM.has(k)||NEUTRAL_W.has(k))continue;if(k.length<2&&!/\d/.test(k))continue;seen.add(k);out.push(w)}return out}
 const NEUTRAL_W=new Set(['o','oo','ooo','sef','abi','ehn','ehen','oya','shey','jare','kwa','ke','oh','ah']);
-async function analyze(text){return {gems:offlineGems(text),concepts:concepts(text)}}
+function gemTier(g){const k=norm(g.pidgin);if(GEM_BLOCK.has(g.pidgin.toLowerCase().trim()))return ['Everyday',3];if(/\s/.test(g.pidgin.trim())&&!LEX[k])return ['One in a Krillion',14];if(!LEX[k])return ['Deep cut',10];if(RAREISH.test(g.pidgin))return ['Rare',7];return ['Common',4]}
+const seeded=str=>{let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return ()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}};
+/* pigeons: every Pidgin word can appear, but picks are balanced across tiers and (solo/local) away from words you've seen lately */
+async function analyze(text,key,det){const seen=new Set();const cands=[];
+  const addG=g=>{const k=g.pidgin.toLowerCase().trim();if(!k||seen.has(k)||!gemRe(g.pidgin).test(text))return;seen.add(k);const [tier,pts]=gemTier(g);cands.push({...g,tier,pts})};
+  if(key&&key.words)key.words.forEach(w=>addG({pidgin:w.p,english:w.e}));offlineGems(text).forEach(addG);
+  const rnd=det?seeded(text):Math.random,hist=det?{}:(store.gemHist||{});const byTier=new Map();cands.forEach(g=>{if(!byTier.has(g.tier))byTier.set(g.tier,[]);byTier.get(g.tier).push(g)});
+  const tiers=[...byTier.keys()].sort(()=>rnd()-.5);const gems=[];let ti=0;
+  const others=cands.filter(g=>g.tier!=='Everyday').length;const cap=T=>T==='Everyday'&&others===0?2:1;const used={};
+  while(gems.length<4&&tiers.length){const T=tiers[ti%tiers.length];const pool=byTier.get(T);if(!pool.length||(used[T]||0)>=cap(T)){tiers.splice(ti%tiers.length,1);continue}used[T]=(used[T]||0)+1;
+    const ws=pool.map(g=>1/(1+(hist[g.pidgin.toLowerCase()]||0)*.7));let r=rnd()*ws.reduce((a,b)=>a+b,0),k=0;while(k<pool.length-1&&(r-=ws[k])>0)k++;gems.push(pool.splice(k,1)[0]);ti++}
+  if(!det){const h=store.gemHist||{};gems.forEach(g=>{const k=g.pidgin.toLowerCase();h[k]=(h[k]||0)+1});for(const k in h)h[k]*=.97;store.gemHist=h;save()}
+  gems.sort((a,b)=>text.toLowerCase().indexOf(a.pidgin.toLowerCase())-text.toLowerCase().indexOf(b.pidgin.toLowerCase()));
+  return {key:key&&key.ideas&&key.ideas.length?key:null,gems,concepts:concepts(text)}}
 
 
 /* ---------- passage pool (one request, cached by the Worker) ---------- */
@@ -688,28 +709,86 @@ async function loadPool(){const bases=[...new Set([SAME,store.helper,DEFAULT_HEL
       if(arts.length){window.HELPER=b;window.HELPER_OK=true;for(let i=arts.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[arts[i],arts[j]]=[arts[j],arts[i]]}
         const fresh=arts.filter(a=>!seen.has(sig(a.url+a.sents[0]))),old=arts.filter(a=>seen.has(sig(a.url+a.sents[0])));POOL=fresh.concat(old);POOL.forEach(a=>{a.uses=0});return POOL.length}}catch(e){}}return 0}
 let poolP=null;const warmPool=()=>poolP||(poolP=loadPool());
-function takePool(n=diffN()){const used=new Set(G.usedTexts||[]);
-  for(let pass=0;pass<2;pass++)for(const a of POOL){if(a.uses>=(pass?3:1))continue;const t=cutWindow(a.sents,n,used);if(!t)continue;a.uses++;(G.usedTexts=G.usedTexts||[]).push(t);markSeen(a.url+a.sents[0]);
+function takePool(){const used=new Set(G.usedTexts||[]);
+  for(let pass=0;pass<2;pass++)for(const a of POOL){if(a.uses>=(pass?2:1))continue;const t=pickSentence(a.sents,used);if(!t)continue;a.uses++;(G.usedTexts=G.usedTexts||[]).push(t);markSeen(a.url+a.sents[0]);
     POOL.push(POOL.splice(POOL.indexOf(a),1)[0]);return {text:t,title:a.title,url:a.url,live:true}}return null}
 
+/* ---------- hand-written answer keys for the practice passages: [English, ideas "a|b;c|d", words "pidgin=meaning,..."] ---------- */
+const PKEYS_RAW=[
+[["The rain that fell in Lagos yesterday caused heavy traffic on many roads.","rain|downpour|storm|rainfall;lagos;yesterday;traffic|jam|congestion|gridlock|go-slow;many roads|roads|streets|highways","wey fall=that fell"],
+ ["People going to work could not get to the office on time.","people|workers|commuters;work|office|job;could not|couldn't|unable|failed|not|late;on time|late|delayed","pipo=people,no fit=could not / unable"],
+ ["Some people even walked to work because the buses were not moving.","some people|people|commuters;walk|walked|on foot;work;bus|buses|transport;not moving|stuck|stopped|not running","waka=walk"]],
+[["The government has announced that schools will reopen next week.","government|authorities|state|officials;announce|announced|said|declared;school|schools;reopen|open|resume|start again;next week|week","goment=government"],
+ ["Parents are happy, but some are still worried about the cost of books.","parent|parents;happy|glad|pleased;worry|worried|concerned|anxious;cost|price|expensive;book|books","dey worry=are worried"],
+ ["The minister said the government will help poor families.","minister|official;help|support|assist;poor|low-income|struggling;family|families","goment=government"]],
+[["A little child who got lost at the market has been reunited with their mother.","child|kid|boy|girl|pikin;lost|missing;market;reunite|reunited|found|back|returned;mother|mum|mom|parent","pikin=child"],
+ ["Police officers found them near the bus stop in the evening.","police|officers|cops;found|located|discovered;bus stop|stop;evening|night","find am=found them"],
+ ["The mother thanked the police very much.","mother|mum|mom;thank|thanked|grateful;police|officers","wella=very much"]],
+[["The football team won their match three goals to one.","football|soccer;team|club|side;win|won|beat|victory;match|game;three|3|one|1|3-1","dia=their"],
+ ["Fans were celebrating in the street until late at night.","fan|fans|supporters;celebrate|celebrating|partying|cheering;street|streets|road;late|night","dey celebrate=were celebrating"],
+ ["The coach said the team will win the next match too.","coach|manager;win|victory;next|another;match|game","go win=will win"]],
+[["The price of rice has gone up again this month.","price|cost;rice;up|risen|increased|higher|rise|gone up;again;month","don go up=has gone up"],
+ ["Traders say transport costs are causing it.","trader|traders|sellers|merchants;transport|transportation|shipping;cost|costs|price;cause|causing|because|reason","traders=traders"],
+ ["Many families are now buying in small quantities.","many|lots;family|families|households;buy|buying|purchase;small|little|less|bit by bit","small small=little by little"]],
+[["The new bridge they built will help farmers take their crops to market.","new;bridge;build|built;farmer|farmers;crops|produce|harvest;market","carry=take / transport"],
+ ["In the past, they used canoes to cross the river.","before|past|previously|used to;canoe|canoes|boat|boats;cross|crossing;river","before before=in the past"],
+ ["Now the journey will be shorter than before.","now;journey|trip|travel;short|shorter|quicker|faster","short pass=shorter than"]],
+[["Doctors are advising people to drink plenty of water in this hot weather.","doctor|doctors|medics;advise|advising|tell|urge|recommend;drink;water|fluids;hot|heat|weather|heatwave","plenty=a lot of"],
+ ["They say young children and old people suffer the most.","child|children|kids|young;old|elderly|older;suffer|struggle|affected|hardest|most","small pikin=young children,suffer pass=suffer the most"],
+ ["They also told people to stay in the shade.","stay|keep;shade|shadow|out of the sun|cool","shade=shade"]],
+[["The musician has released a new album with twelve songs.","musician|singer|artist;release|released|dropped|launched;new;album;twelve|12;song|songs|tracks","get=has / contains"],
+ ["He told reporters it took him two years to finish it.","reporter|reporters|journalists|press;took|take;two|2;year|years;finish|complete|make","e take am=it took him"],
+ ["Fans have been sharing the songs on social media.","fan|fans;share|sharing|posting;song|songs;social media|online|internet|instagram|twitter|tiktok","don dey=have been"]],
+[["There has been no electricity in many parts of the city since Monday.","no;light|electricity|power|blackout|outage;many|areas|parts;city;since monday|monday","light=electricity"],
+ ["The electricity company says it is working to fix the problem.","company|firm|provider;electricity|power;working|work|trying;fix|repair|solve|restore;problem|issue|fault","wahala=problem"],
+ ["Shop owners are using generators to work.","shop|shops|store|business;owner|owners;generator|generators;work|operate|run","shop owners=shop owners"]],
+[["Students who wrote the exam will see their results next month.","student|students|pupils;exam|exams|test;result|results|grades|scores;next month|month","dia=their"],
+ ["The exam board warned that nobody should pay money to anyone for help.","exam board|board|council;warn|warned|caution;nobody|no one;pay|paying;money|cash|bribe;help|assistance|cheat","moni=money"],
+ ["They say anyone caught will face trouble.","anyone|anybody|whoever;caught|catch;trouble|punished|punishment|consequences|problem","wahala=trouble"]],
+[["A fire burned three shops at the market early this morning.","fire|blaze|flames;burn|burned|burnt|destroyed;three|3;shop|shops|stalls;market;morning|early","burn=burned"],
+ ["Nobody died, but traders lost a lot of goods.","nobody|no one;die|died|killed|dead|death;trader|traders|sellers;lose|lost;goods|stock|products|wares","plenty=a lot of"],
+ ["Firefighters reached the market after one hour.","firefighter|firefighters|fire service|fire brigade;reach|reached|arrived|got;hour|an hour|one hour|1 hour","afta=after"]],
+[["The president travelled to London for a meeting with other leaders.","president;travel|travelled|traveled|went|flew;london;meeting|summit|talks;leaders|presidents|heads","oda=other"],
+ ["He will return to the country at the weekend.","return|come back|back;country|nigeria|home;weekend","kontri=country"],
+ ["They will talk about trade and security.","talk|discuss|talks;trade|business|commerce;security|safety","go talk=will talk"]],
+[["Farmers in the north are complaining that it has not rained well this year.","farmer|farmers;north|northern;complain|complaining|unhappy;rain|rainfall;not|little|poor|enough|well;year","neva fall=has not fallen"],
+ ["They fear food will cost more at the market.","fear|worry|worried|afraid;food;cost|price|expensive;more|higher|rise","go cost=will cost"],
+ ["Some of them have started planting again.","some;start|started|begun|began;plant|planting|sow|farming;again","don start=have started"]],
+[["Police have arrested two men suspected of stealing a car in Abuja.","police|officers|cops;arrest|arrested|caught|detained;two|2;men|guys|suspects;suspect|suspected|accused|allegedly;steal|stole|stealing|theft|robbed;car|vehicle;abuja","tiff=steal"],
+ ["They say the investigation is still going on.","investigation|inquiry|probe;still|ongoing|continuing|going on|continues","still dey go on=is still ongoing"],
+ ["The owner of the car has got it back.","owner;car|vehicle;back|returned|recovered|collected|got","collect am back=got it back"]]];
+const PKEYS=PKEYS_RAW.map(p=>p.map(([en,id,wd])=>({en,ideas:id.split(';').map(x=>x.split('|')),words:wd.split(',').map(x=>{const [p,e]=x.split('=');return {p,e}}).filter(x=>!GEM_BLOCK.has(x.p.toLowerCase())&&x.p!==x.e)})));
+
+const PR_SENTS=(()=>{const out=[];PRACTICE.forEach((p,i)=>{const ss=[...splitS(p),PRACTICE3[i]];ss.forEach((t,j)=>out.push({t,key:PKEYS[i]&&PKEYS[i][j]}))});return out})();
+function practiceFor(){const used=new Set(G.usedTexts||[]);const D=ACT();let c=PR_SENTS.filter(x=>!used.has(x.t)&&sentScore(x.t,D,used)>=0);if(!c.length)c=PR_SENTS.filter(x=>!used.has(x.t));if(!c.length)c=PR_SENTS;
+  const x=c[Math.random()*c.length|0];(G.usedTexts=G.usedTexts||[]).push(x.t);return {text:x.t,title:'Practice passage',url:'https://www.bbc.com/pidgin',live:false,key:x.key}}
+/* answer keys for live stories, written once per story by the Worker and cached */
+const KEYS=new Map();
+function fetchKey(url){if(KEYS.has(url))return KEYS.get(url);const p=(async()=>{try{const r=await tfetch((window.HELPER||apiBase())+'/key?url='+encodeURIComponent(url),{},25000);if(!r.ok)return null;const d=await r.json();
+    const m=new Map();(d.sents||[]).forEach((t,i)=>{if(d.keys&&d.keys[i])m.set(t,d.keys[i])});return m}catch(e){return null}})();KEYS.set(url,p);return p}
+const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 /* ---------- passages ---------- */
-async function fetchPassage(){const pp=takePool();if(pp)return pp;if(G.live){if(!G.urls.length&&!G.triedList){G.triedList=true;try{G.urls=await articleList()}catch(e){}}let tries=0;while(G.urls.length&&tries<6){const url=G.urls.shift();tries++;try{const p=passageFrom(await grab(url),diffN());if(p)return {...p,url,live:true}}catch(e){}}}
-  const pr=practiceFor(diffN());save();return pr}
-async function makeRound(){const p=await fetchPassage();p.an=await analyze(p.text);p.limit=timeFor(p.text);return p}
+async function fetchPassage(){const pp=takePool();if(pp)return pp;if(G.live){if(!G.urls.length&&!G.triedList){G.triedList=true;try{G.urls=await articleList()}catch(e){}}let tries=0;while(G.urls.length&&tries<6){const url=G.urls.shift();tries++;try{const p=passageFrom(await grab(url),1);if(p&&sentScore(p.text,ACT(),new Set())>=0)return {...p,url,live:true}}catch(e){}}}
+  const pr=practiceFor();save();return pr}
+async function makeRound(){const p=await fetchPassage();if(p.live&&!p.key){const m=await within(fetchKey(p.url),9000);p.key=m&&m.get(p.text)||null}p.an=await analyze(p.text,p.key);p.limit=timeFor(p.text);return p}
 function prefetch(){while(G.queue.length<3)G.queue.push(makeRound())}
 
 /* ---------- scoring ---------- */
-function gradeOne(c,ans){const A=info(ans);
-  const cs=c.an.concepts.map(w=>({w,ok:hitW(w,A)}));const got=cs.filter(x=>x.ok).length;const pct=cs.length?got/cs.length:0;
-  const meaning=Math.round(60*Math.min(1,pct/0.7));
-  const gems=meaning>=10?c.an.gems.filter(g=>judge(g.pidgin,A).st==='ok').map(g=>g.pidgin):[];
+function matchAlt(alt,A){const ws=String(alt).split(/[\s\-\/]+/).map(w=>norm(w)).filter(w=>w&&!STOP.has(w));if(!ws.length)return false;return ws.every(w=>hitW(w,A))}
+function gradeOne(c,ans){const A=info(ans);const D=ACT();let cs;
+  if(c.an.key)cs=c.an.key.ideas.map(alts=>({w:alts[0],ok:alts.some(a=>matchAlt(a,A))}));
+  else cs=c.an.concepts.map(w=>({w,ok:hitW(w,A)}));
+  const got=cs.filter(x=>x.ok).length;const pct=cs.length?got/cs.length:0;
+  const meaning=Math.round(60*Math.pow(Math.min(1,pct/(c.an.key?D.full:D.full*.95)),1.3));
+  const gems=meaning>=10?c.an.gems.filter(g=>String(g.english).split(/\s*(?:\/|,|;|\bor\b)\s*/).some(a=>matchAlt(a,A))||(LEX[norm(g.pidgin)]&&judge(g.pidgin,A).st==='ok')).map(g=>g.pidgin):[];
   const lit=new Set();for(const raw of c.text.split(/\s+/)){const k=norm(coreOf(raw));if(!k)continue;lit.add(stemW(k));(LEX[k]||[]).slice(0,1).forEach(o=>lit.add(stemW(o)))}
   const aw=(ans.match(/[\p{L}']+/gu)||[]).map(w=>norm(w)).filter(w=>w&&!STOP.has(w));const novel=aw.length?aw.filter(w=>!lit.has(stemW(w))).length/aw.length:0;
   const own=meaning>=40&&novel>=0.25;const miss=cs.filter(x=>!x.ok).map(x=>x.w);
-  const feedback=!ans.trim()?'No shot fired.':!miss.length?'Clean shot! You covered every key idea.':meaning>=45?`So close. You only missed: ${miss.slice(0,3).join(', ')}.`:meaning>=25?`You get di gist. Missed: ${miss.slice(0,4).join(', ')}.`:`Wahala! Key ideas missed: ${miss.slice(0,4).join(', ')}.`;
-  return {meaning,gems,own_words:own,feedback,concepts:cs}}
+  const feedback=!ans.trim()?'No shot fired.':!miss.length?'Clean shot! You got every main point.':meaning>=45?`So close. You only missed: ${miss.slice(0,3).join(', ')}.`:meaning>=25?`You get di gist. Missed: ${miss.slice(0,4).join(', ')}.`:`Wahala! Main points missed: ${miss.slice(0,4).join(', ')}.`;
+  const gemPts=c.an.gems.filter(g=>gems.includes(g.pidgin)).reduce((a,g)=>a+g.pts,0);
+  return {meaning,gems,gemPts,own_words:own,feedback,concepts:cs}}
 async function gradeAll(c,answers){return answers.map(a=>gradeOne(c,a))}
-window.__grade={gradeOne,analyze};
+window.__grade={gradeOne,analyze,PR:PR_SENTS,setAct};
 const rank=m=>m>=50?'Absolute Legend':m>=38?'Sharp Pesin':m>=25?'Proper Sound':m>=12?'Small Small':'Wahala, Mate';
 
 function renderScores(active=-1){scoresEl.innerHTML=G.players.map((p,i)=>`<span class="chip ${i===active?'on':''}"><i class="dot" style="background:${color(i)}"></i>${esc(p.name)} · <b data-sc="${i}">${p.score}</b>${p.streak>=2?`<em class="fire" title="streak">×${p.streak}</em>`:''}</span>`).join('')}
@@ -866,7 +945,7 @@ async function onMsg(m){
   if(m.t==='room'){ON.players=m.players;ON.host=m.host;ON.phase=m.phase;const f=opp();
     if(m.phase==='lobby'||(m.phase==='over'&&ON.screen!=='final'&&ON.screen!=='reveal'))lobby();
     else{renderDuoScores();banner(f&&!f.on?`${f.name} lost connection. Waiting for them to come back…`:'')}return}
-  if(m.t==='round'){if(m.i===0){ON.stats={}}ON.round=m.i;ON.of=m.of;const p=m.passage;ON.cur={text:p.text,title:p.title,url:p.url,live:p.url!=='https://www.bbc.com/pidgin',answers:{}};ON.cur.an=await analyze(p.text);
+  if(m.t==='round'){if(m.i===0){ON.stats={}}ON.round=m.i;ON.of=m.of;setAct(m.diff||'normal');const p=m.passage;ON.cur={text:p.text,title:p.title,url:p.url,live:p.url!=='https://www.bbc.com/pidgin',answers:{}};ON.cur.an=await analyze(p.text,p.key,true);
     ON.limit=m.limit||timeFor(p.text);ON.locked=new Set(m.answered||[]);ON.answered=ON.locked.has(ON.pid);ON.t0=Date.now()-(m.elapsed||0)*1000;askOnline();return}
   if(m.t==='typing'&&m.id!==ON.pid){const e=document.getElementById('st-op');if(e&&!ON.locked.has(m.id))e.textContent=m.n?`typing… ${m.n}`:'thinking…';return}
   if(m.t==='locked'){ON.locked.add(m.id);const e=document.getElementById(m.id===ON.pid?'st-me':'st-op');if(e){e.textContent='locked in';e.classList.add('lk')}if(m.id!==ON.pid)haptic(12);return}
@@ -892,7 +971,8 @@ function lobby(){ON.screen='lobby';unplay();renderDuoScores();const isHost=ON.ho
   const go=app.querySelector('#go');if(go)go.onclick=startOnline}
 async function startOnline(){haptic();const b=app.querySelector('#go');if(b){b.disabled=true;b.textContent='Loading tori…'}
   await warmPool();if(POOL.length<10){poolP=null;await warmPool()}
-  G.usedTexts=[];const ps=[];for(let i=0;i<10;i++){const x=takePool()||practiceFor(diffN());ps.push({text:x.text,title:x.title,url:x.url})}
+  setAct(G.diff);G.usedTexts=[];const ps=[];for(let i=0;i<10;i++){const x=takePool()||practiceFor();ps.push({text:x.text,title:x.title,url:x.url,key:x.key||null})}
+  if(b)b.textContent='Writing answer keys…';await Promise.all(ps.map(async x=>{if(!x.key&&x.url!=='https://www.bbc.com/pidgin'){const m=await within(fetchKey(x.url),12000);x.key=m&&m.get(x.text)||null}}));
   save();osend({t:'start',passages:ps,diff:G.diff})}
 function leave(){ON.bye=true;try{ON.ws&&ON.ws.close()}catch(e){}sessionStorage.removeItem('ps-pid-'+ON.code);banner('');history.replaceState(null,'',location.pathname);home()}
 
@@ -902,7 +982,7 @@ function askOnline(){ON.screen='ask';const c=ON.cur,f=opp()||{name:'Mate',id:''}
   <div class="vs"><div class="side" style="border-color:var(--p1)"><b>You</b><span>${st(ON.pid).score}</span><em id="st-me">${ON.answered?'locked in':'your shot'}</em></div><div class="side" style="border-color:var(--p2)"><b>${esc(f.name)}</b><span>${st(f.id).score}</span><em id="st-op" class="${ON.locked.has(f.id)?'lk':''}">${ON.locked.has(f.id)?'locked in':'thinking…'}</em></div></div>
   <div class="atop"><div class="arow"><span class="day">Day ${ON.round+1}/${ON.of} · ${esc(STOPS[ON.round%STOPS.length])}</span></div>
    <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">+10</span></div></div>
-  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}${(G.diff||'easy')==='easy'?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
+  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}${ACT().taps?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
   <div id="inbox"></div></section>`;
   const fit=()=>{const ap=app.querySelector('#apass'),pt=app.querySelector('#ptext');if(!ap)return;let fz=20;pt.style.fontSize=fz+'px';while(ap.scrollHeight>ap.clientHeight&&fz>14){fz--;pt.style.fontSize=fz+'px'}};
   const ring=app.querySelector('#ring'),secs=app.querySelector('#secs'),spd=app.querySelector('#spd');const inbox=app.querySelector('#inbox');
@@ -926,7 +1006,7 @@ function askOnline(){ON.screen='ask';const c=ON.cur,f=opp()||{name:'Mate',id:''}
 
 async function onReveal(m){ON.screen='reveal';clearInterval(timer);unplay();const c=ON.cur;const order=[ON.pid,...ON.players.map(p=>p.id).filter(id=>id!==ON.pid)];
   const rows=order.map(id=>{const a=m.answers[id]||{text:'',secs:120,hints:0};const r=gradeOne(c,a.text);const p=st(id);
-    const LIM=ON.limit||75;const gemPts=6*r.gems.length,own=r.own_words?10:0,speed=r.meaning>=20?Math.round(10*Math.max(0,LIM-a.secs)/LIM):0;
+    const LIM=ON.limit||75;const gemPts=r.gemPts||0,own=r.own_words?10:0,speed=r.meaning>=20?Math.round(10*Math.max(0,LIM-a.secs)/LIM):0;
     p.streak=r.meaning>=30?p.streak+1:0;p.bestStreak=Math.max(p.bestStreak,p.streak);const streak=p.streak>=2?Math.min(20,5*(p.streak-1)):0,hint=-HINT_COST*(a.hints||0);
     const total=Math.max(0,r.meaning+gemPts+own+speed+streak+hint);p.score+=total;p.mean+=r.meaning;p.gems+=r.gems.length;p.gemTot+=c.an.gems.length;p.hintsUsed+=(a.hints||0);
     const name=id===ON.pid?'You':(ON.players.find(x=>x.id===id)?.name||'Mate');
@@ -941,8 +1021,8 @@ async function onReveal(m){ON.screen='reveal';clearInterval(timer);unplay();cons
     <div class="brk">${x.parts.filter(q=>q[1]!==0||q[0]==='Meaning'||q[0]==='Pigeons').map(q=>`<div><span>${q[0]}</span><b class="${q[1]<0?'neg':''}">${q[1]>0?'+':''}${q[1]}</b></div>`).join('')}</div>
     <p class="ans">${esc(x.a.text||'(no answer)')}</p></div>`).join('')}</div>
   <p class="pass sm">${highlight(c.text,c.an.gems,new Set(A.r.gems.map(g=>g.toLowerCase())))} ${link}</p>
-  <p class="kw"><span class="note">Your key ideas:</span> ${A.r.concepts.map(k=>`<span class="k ${k.ok?'y':'n'}">${esc(k.w)}</span>`).join('')}</p>
-  <p class="fb">${esc(A.r.feedback)}</p>
+  <p class="kw"><span class="note">Your main points:</span> ${A.r.concepts.map(k=>`<span class="k ${k.ok?'y':'n'}">${esc(k.w)}</span>`).join('')}</p>
+  ${pigeonChips(c,A.r)}<p class="fb">${esc(A.r.feedback)}</p>${c.an.key?`<div class="ref"><b>In plain English</b><p>${esc(c.an.key.en)}</p></div>`:''}
   <div class="row"><button class="btn" id="onext">${ON.round+1<ON.of?'Next day':'See the results'}</button><button class="btn ghost" id="lv">Leave</button></div></section>`;
   rows.forEach((x,k)=>{const sc=app.querySelector('.scene.d'+k);if(sc)setTimeout(()=>shootScene(sc,x.r.gems.length,c.an.gems.length),300+k*150)});
   app.querySelectorAll('.pts[data-to]').forEach(el=>{const to=+el.dataset.to,t0=performance.now();const step=n=>{const q=Math.min(1,(n-t0)/900);el.textContent='+'+Math.round(to*(1-(1-q)**3));if(q<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
@@ -1000,12 +1080,12 @@ function home(){unplay();warmPool();try{FX.splash(14)}catch(e){}scoresEl.innerHT
   <div class="diffs" role="group" aria-label="Difficulty">${Object.entries(DIFFS).map(([k,d])=>`<button class="mode diff" data-d="${k}" aria-pressed="${G.diff===k}">${d.label}<span>${d.sub}</span></button>`).join('')}</div>
   <div class="names">${[0,1].map(i=>`<label style="${i&&G.mode===1?'display:none':''}"><span class="lab" style="margin-top:0">Player ${i+1}</span><input id="n${i}" maxlength="16" value="${esc(G.names[i])}"></label>`).join('')}</div>
   <div class="rules">
-    <div><b>Up to 60</b><span>Meaning: cover the key ideas (people, places, numbers, actions). Synonyms count</span></div>
-    <div><b>+6 a pigeon</b><span>Crack a Pidgin word like <i>wey</i>, <i>pipo</i> or <i>no fit</i> and the lads bag a pigeon</span></div>
+    <div><b>Up to 60</b><span>Main points: get the sentiment across in your own words. Any word order, synonyms count</span></div>
+    <div><b>+3 to +14</b><span>Pigeons: crack the sentence's Pidgin words. Everyday words +3, rare ones up to +14</span></div>
     <div><b>+10</b><span>Own words: right meaning, said your own way</span></div>
     <div><b>+10</b><span>Speed: answer fast for a bigger bonus</span></div>
     <div><b>+5, +10…</b><span>Streak: keep scoring 40+ meaning in a row</span></div>
-    <div><b>−5</b><span>Ask Tunde or Kwame for a word, two per round</span></div>
+    <div><b>Hints</b><span>Ask Tunde for a word. Fewer, pricier hints on harder levels</span></div>
   </div>
   ${scene(5,'idle')}
   <div class="row"><button class="btn" id="go">Start game</button><button class="btn" id="onl">Play online</button><button class="btn ghost" id="cab">Trophies ${ACH.filter(a=>store.ach[a[0]]).length}/${ACH.length}</button></div>
@@ -1013,7 +1093,7 @@ function home(){unplay();warmPool();try{FX.splash(14)}catch(e){}scoresEl.innerHT
   app.querySelectorAll('.mode[data-m]').forEach(b=>b.onclick=()=>{G.mode=+b.dataset.m;store.mode=G.mode;save();home()});app.querySelectorAll('.mode[data-d]').forEach(b=>b.onclick=()=>{G.diff=b.dataset.d;store.diff=G.diff;save();home()});
   app.querySelector('#go').onclick=start;app.querySelector('#snd').onchange=e=>{SOUND=e.target.checked;store.sound=SOUND;save()};app.querySelector('#hap').onchange=e=>{HAPTIC=e.target.checked;store.haptic=HAPTIC;save();haptic(15)};app.querySelector('#nkb').onchange=e=>{NATIVEKB=e.target.checked;store.nativekb=NATIVEKB;save()};app.querySelector('#cab').onclick=cabinet;app.querySelector('#onl').onclick=()=>onlineMenu();}
 
-async function start(){try{FX.splash(34)}catch(e){}G.names=[0,1].map(i=>(document.getElementById('n'+i)?.value.trim()||`Player ${i+1}`));store.names=G.names;save();
+async function start(){setAct(G.diff);try{FX.splash(34)}catch(e){}G.names=[0,1].map(i=>(document.getElementById('n'+i)?.value.trim()||`Player ${i+1}`));store.names=G.names;save();
   G.players=G.names.slice(0,G.mode).map(n=>({name:n,score:0,streak:0,bestStreak:0,mean:0,gems:0,gemTot:0,hintsUsed:0}));G.day5=null;G.round=0;G.queue=[];G.live=true;
   G.usedTexts=[];G.triedList=false;G.urls=[];renderScores();loading('Loading today\'s tori from BBC Pidgin…',12);
   await warmPool();if(!POOL.length){poolP=null;await warmPool()}
@@ -1160,16 +1240,16 @@ function answerKit(root,o){const box=root.querySelector('#ans');
   document.addEventListener('keydown',keyHandler);
   return {box,get text(){return kb.text},warn(m){haptic(40);box.classList.add('warn');ph.textContent=m;ph.style.display=kb.text?'none':''}}}
 
-function tapWords(el,hl,fit){if((G.diff||'easy')!=='easy'||!el)return;const t=el.textContent;el.innerHTML=t.split(/(\s+)/).map(w=>{const core=w.replace(/^[^\p{L}]+|[^\p{L}-]+$/gu,'');const k=norm(core);
+function tapWords(el,hl,fit){if(!ACT().taps||!el)return;const t=el.textContent;el.innerHTML=t.split(/(\s+)/).map(w=>{const core=w.replace(/^[^\p{L}]+|[^\p{L}-]+$/gu,'');const k=norm(core);
     return LEX[k]&&PIDGIN_ONLY.has(k)?w.replace(core,`<span class="tw" data-w="${esc(core)}">${esc(core)}</span>`):esc(w)}).join('');
   const shown=new Set();el.addEventListener('pointerdown',e=>{const s=e.target.closest('.tw');if(!s)return;e.preventDefault();haptic(10);s.classList.add('seen');const k=norm(s.dataset.w);if(shown.has(k))return;shown.add(k);
     const li=document.createElement('li');const b=document.createElement('b');b.textContent=s.dataset.w;li.append(b,' = '+LEX[k].filter(x=>x!=='__ING__').slice(0,3).join(' / '));hl.append(li);fit&&fit()})}
-function ask(){const pi=G.order[G.turn];const c=G.cur;TIME=c.limit||timeFor(c.text);const t0=Date.now();let hints=0;c.hints[pi]=0;let warned=false;
+function ask(){setAct(G.diff);const pi=G.order[G.turn];const c=G.cur;TIME=c.limit||timeFor(c.text);const t0=Date.now();let hints=0;c.hints[pi]=0;let warned=false;
   document.body.classList.add('play');
   app.innerHTML=`<section class="askv">
   <div class="atop"><div class="arow"><span class="day">Day ${G.round}/${ROUNDS} · ${esc(STOPS[G.round-1])}</span><span class="who" style="color:${color(pi)}">${esc(G.players[pi].name)}'s shot</span></div>
    <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">+10</span></div></div>
-  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}${(G.diff||'easy')==='easy'?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
+  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}${ACT().taps?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
   ${ansHTML()}
   <div class="abtns">${c.an.gems.length?`<button class="btn ghost" id="hint">Ask Tunde −${HINT_COST}</button>`:''}${G.turn===0&&!G.swapped?'<button class="btn ghost" id="swap">New tori</button>':''}<button class="btn" id="sub">Pull!</button></div>
   ${kbHTML()}</section>`;
@@ -1233,13 +1313,15 @@ function handover(){unplay();const pi=G.order[G.turn];renderScores(pi);
   app.innerHTML=`<section class="card cover"><div class="band"></div><p class="note">Shot locked. Kwame is reloading the pigeons. No peeping.</p><p class="big" style="color:${color(pi)}">Pass to ${esc(G.players[pi].name)}</p><p class="note">The clock starts when you tap.</p><button class="btn" id="ready">I'm ${esc(G.players[pi].name)}, show me</button></section>`;
   app.querySelector('#ready').onclick=ask}
 
+function pigeonChips(c,r){if(!c.an.gems.length)return '';const got=new Set(r.gems.map(g=>g.toLowerCase()));
+  return `<p class="kw"><span class="note">Pidgin pigeons:</span> ${c.an.gems.map(g=>{const ok=got.has(g.pidgin.toLowerCase());return `<span class="k ${ok?'y':'n'}" title="${esc(g.english)}">${esc(g.pidgin)} <small>${esc(g.tier)} ${ok?'+'+g.pts:''}</small></span>`}).join('')}</p>`}
 function highlight(text,gems,got){const ranges=[];for(const g of gems){const m=gemRe(g.pidgin).exec(text);if(!m)continue;const s=m.index+m[1].length;ranges.push({s,e:s+m[2].length,g})}
   ranges.sort((a,b)=>a.s-b.s);let out='',pos=0;for(const r of ranges){if(r.s<pos)continue;out+=esc(text.slice(pos,r.s));const ok=got.has(r.g.pidgin.toLowerCase());
     out+=`<span class="w ${ok?'ok':'bad'}" tabindex="0" data-w="${esc(r.g.pidgin)}" data-m="${esc(r.g.english)}">${esc(text.slice(r.s,r.e))}</span>`;pos=r.e}return out+esc(text.slice(pos))}
 
 async function reveal(){const c=G.cur;loading('Tunde dey check una answers…',70);
   const answers=G.players.map((p,i)=>c.answers[i]||'');const R=await gradeAll(c,answers);
-  const rows=G.players.map((p,i)=>{const r=R[i];const gemPts=6*r.gems.length,own=r.own_words?10:0,speed=r.meaning>=20?Math.round(10*Math.max(0,(c.limit||TIME)-(c.secs[i]||c.limit||TIME))/(c.limit||TIME)):0;
+  const rows=G.players.map((p,i)=>{const r=R[i];const gemPts=r.gemPts||0,own=r.own_words?10:0,speed=r.meaning>=20?Math.round(10*Math.max(0,(c.limit||TIME)-(c.secs[i]||c.limit||TIME))/(c.limit||TIME)):0;
     p.streak=r.meaning>=30?p.streak+1:0;p.bestStreak=Math.max(p.bestStreak,p.streak);const streak=p.streak>=2?Math.min(20,5*(p.streak-1)):0;const hint=-HINT_COST*(c.hints[i]||0);
     const total=Math.max(0,r.meaning+gemPts+own+speed+streak+hint);p.score+=total;p.hintsUsed=(p.hintsUsed||0)+(c.hints[i]||0);achRound(p,r,total,c.secs[i]||TIME,c.hints[i]||0,c.an.gems.length);p.mean+=r.meaning;p.gems+=r.gems.length;p.gemTot+=c.an.gems.length;
     return {r,total,parts:[['Meaning',r.meaning,`${r.meaning}/60`],['Pigeons shot',gemPts,`${r.gems.length}/${c.an.gems.length}`],['Own words',own,''],['Speed',speed,''],['Streak',streak,p.streak>=2?`×${p.streak}`:''],['Hints',hint,'']]}});
@@ -1255,9 +1337,11 @@ async function reveal(){const c=G.cur;loading('Tunde dey check una answers…',7
     ${scene(c.an.gems.length,'p'+i)}
     <p class="pass sm">${highlight(c.text,c.an.gems,new Set(x.r.gems.map(g=>g.toLowerCase())))} ${link}</p>
     <div class="brk">${x.parts.filter(q=>q[1]!==0||q[0]==='Meaning'||q[0]==='Pigeons shot').map(q=>`<div><span>${q[0]}${q[2]?` <i>${esc(q[2])}</i>`:''}</span><b class="${q[1]<0?'neg':''}">${q[1]>0?'+':''}${q[1]}</b></div>`).join('')}</div>
-    <p class="kw"><span class="note">Key ideas:</span> ${x.r.concepts.map(k=>`<span class="k ${k.ok?'y':'n'}">${esc(k.w)}</span>`).join('')}</p>
+    <p class="kw"><span class="note">Main points:</span> ${x.r.concepts.map(k=>`<span class="k ${k.ok?'y':'n'}">${esc(k.w)}</span>`).join('')}</p>
+    ${pigeonChips(c,x.r)}
     ${x.r.feedback?`<p class="fb">${esc(x.r.feedback)}</p>`:''}
     <p class="ans">${esc(c.answers[i]||'')}</p></div>`}).join('')}</div>
+  ${c.an.key?`<div class="ref"><b>In plain English</b><p>${esc(c.an.key.en)}</p></div>`:''}
   <div class="legend"><span><span class="w ok">green</span> cracked, pigeon down</span><span><span class="w bad">red</span> missed, pigeon got away</span></div>
   <p class="hint" id="hint" aria-live="polite">Tap a green or red Pidgin word to see wetin e mean.</p>
   <div class="row"><button class="btn" id="next">${G.round<ROUNDS?'Next round':'See final scores'}</button></div></section>`;
