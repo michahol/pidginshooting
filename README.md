@@ -6,7 +6,7 @@ Lads on tour, Lagos to Accra. Translate real BBC News Pidgin passages into Engli
 - 3D GameCube-style beach in Lagos (custom WebGL): live ocean, palms, pirogue, the lads, Tunde and Kwame, pigeons, cutscenes
 - Easy / Normal / Hard: 1, 2 or 3 sentences, with a timer scaled to the passage
 - Meaning-based scoring in the browser (no AI, no costs), Pidgin-word "pigeons", own-words, speed and streak bonuses
-- Gboard-style on-screen keyboard with predictive text, key pop-ups, haptics
+- Types with your phone's own keyboard (Gboard etc.): its prediction strip and haptics, and the play screen resizes to fit above it. Settings has a switch to the built-in Gboard-style keyboard (sized to match Gboard on iPhone)
 - Online head-to-head with 4-letter room codes, no accounts (Durable Objects)
 - 20 achievements, original highlife soundtrack, Wave Race-style lens droplets
 

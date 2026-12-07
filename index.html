@@ -247,6 +247,29 @@ body.cine .top,body.cine #app,body.cine #obanner{visibility:hidden}
 .sug+.sug::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:1px;background:light-dark(#c4c7c5,#5f6368)}
 .sug.mid{font-weight:700}.sug.down{background:light-dark(#d4d7dc,#3c4043)}.sug:disabled{color:transparent}
 </style>
+<style>
+/* ===== PHONE KEYBOARD + GBOARD GEOMETRY =====
+   Default: the phone's own keyboard (Gboard etc.) types into a real textarea, and the play screen is sized to the visible area above it.
+   Built-in keyboard (Settings): measured from an iPhone Gboard screenshot, 390pt wide: 48pt prediction strip, 42pt keys, 33pt wide, 6pt gaps, 12pt between rows */
+body.play{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+.ansbox.nat{display:flex;padding:0;overflow:hidden}
+.ansbox.nat textarea{flex:1;width:100%;height:100%;min-height:0;margin:0;padding:8px 12px;border:0;outline:0;resize:none;background:transparent;color:inherit;font:inherit;line-height:1.35;border-radius:inherit;-webkit-appearance:none;appearance:none}
+.ansbox.nat textarea::placeholder{color:var(--soft);opacity:1}
+@media(max-height:640px){.ansbox{height:calc(2 * 1.35em + 18px)}}
+.kb{padding:6px 3px max(env(safe-area-inset-bottom),10px);gap:12px;margin:0 -6px -6px}
+.kbs{height:48px;margin:0 0 -9px}
+.sug{font-size:18px}
+.kb .kr{gap:6px;padding:0}
+.key{height:42px}
+.kb[data-l=abc] .kr.r1{padding:0 calc((100% + 6px)/20)}
+.kb[data-l=abc] .r0 .key,.kb[data-l=abc] .r2 .key.ch{flex:0 0 calc((100% - 54px)/10)}
+.kb[data-l=abc] .r1 .key{flex:0 0 calc((100% - 48px)/9)}
+.kb[data-l=abc] .r2 .k-shift,.kb[data-l=abc] .r2 .k-del{flex:1 1 0}
+.kb[data-l=abc] .r2 .k-shift{margin-right:8px}.kb[data-l=abc] .r2 .k-del{margin-left:8px}
+.r3 .k-123,.r3 .k-abc{flex:0 0 42px}.r3 .key[data-k=","]{flex:0 0 38px}.r3 .key[data-k="."]{flex:0 0 33px}.r3 .k-space{flex:1 1 0}
+.key.k-go{flex:0 0 72px;background:#4f77f6;color:#fff;font-size:16px;font-weight:500}
+.key.k-go.down{background:#3b62e0!important}
+</style>
 <script>
 {
 /* ================== Pidgin → English word map ================== */
@@ -867,21 +890,19 @@ function askOnline(){ON.screen='ask';const c=ON.cur,f=opp()||{name:'Mate',id:''}
   clearInterval(timer);
   if(ON.answered){lockedView();timer=setInterval(()=>{const left=Math.max(0,TIME-(Date.now()-ON.t0)/1000);secs.textContent=Math.ceil(left);ring.style.width=(left/TIME*100)+'%'},250);fit();return}
   inbox.style.display='contents';
-  inbox.innerHTML=`<div class="ansbox" id="ans" role="textbox" aria-label="Your English translation" aria-live="polite"><span class="ph">Say it your own way, in English…</span><span class="tx"></span><i class="caret"></i></div>
-  <div class="abtns">${c.an.gems.length?`<button class="btn ghost" id="hint">Ask Tunde −${HINT_COST}</button>`:''}<button class="btn" id="sub">Pull!</button></div><div class="kb" id="kb"></div>`;
+  inbox.innerHTML=`${ansHTML()}
+  <div class="abtns">${c.an.gems.length?`<button class="btn ghost" id="hint">Ask Tunde −${HINT_COST}</button>`:''}<button class="btn" id="sub">Pull!</button></div>${kbHTML()}`;
   fit();
-  const box=app.querySelector('#ans'),tx=box.querySelector('.tx'),ph=box.querySelector('.ph');let lastSent=0,sendT=null;
-  const kb=keyboard(app.querySelector('#kb'),t=>{tx.textContent=t;ph.style.display=t?'none':'';box.scrollTop=box.scrollHeight;box.classList.remove('warn');
-    clearTimeout(sendT);const go=()=>{lastSent=Date.now();osend({t:'typing',n:t.length})};if(Date.now()-lastSent>500)go();else sendT=setTimeout(go,500)},predictor(c.text));
-  const submit=(force)=>{const v=kb.text.trim();if(!force&&wc(v)<3){haptic(40);box.classList.add('warn');ph.textContent='Give it at least a few words…';ph.style.display=kb.text?'none':'';return}
+  let lastSent=0,sendT=null;
+  const kit=answerKit(app,{predict:predictor(c.text),onGo:()=>submit(false),onSize:fit,onChange:t=>{
+    clearTimeout(sendT);const go=()=>{lastSent=Date.now();osend({t:'typing',n:t.length})};if(Date.now()-lastSent>500)go();else sendT=setTimeout(go,500)}});const box=kit.box;
+  const submit=(force)=>{const v=kit.text.trim();if(!force&&wc(v)<3){kit.warn('Give it at least a few words…');return}
     haptic(20);ON.answered=true;ON.myHints=hints;learnWords(v);osend({t:'answer',text:v,hints});unplayKeys();lockedView()};
-  const unplayKeys=()=>{if(keyHandler){document.removeEventListener('keydown',keyHandler);keyHandler=null}};
+  const unplayKeys=()=>{vvStop();if(keyHandler){document.removeEventListener('keydown',keyHandler);keyHandler=null}};
   timer=setInterval(()=>{const el=(Date.now()-ON.t0)/1000,left=Math.max(0,TIME-el);secs.textContent=Math.ceil(left);ring.style.width=(left/TIME*100)+'%';ring.classList.toggle('low',left<Math.min(15,TIME*.25));spd.textContent='+'+Math.round(10*left/TIME);if(left<=10&&!warned){warned=true;haptic(60);box.classList.add('hurry')}if(el>=TIME&&!ON.answered)submit(true)},250);
   const hb=app.querySelector('#hint'),hl=app.querySelector('#hints'),avail=c.an.gems;
   if(hb)hb.onclick=()=>{haptic();if(hints>=MAX_HINTS||hints>=avail.length)return;const g=avail[hints++];const li=document.createElement('li');const b=document.createElement('b');b.textContent=g.pidgin;li.append(b,' = '+g.english);hl.append(li);fit();if(hints>=Math.min(MAX_HINTS,avail.length))hb.disabled=true};
-  app.querySelector('#sub').onclick=()=>submit(false);
-  keyHandler=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Enter'){e.preventDefault();submit(false)}else if(e.key==='Backspace'){e.preventDefault();kb.back()}else if(e.key.length===1){e.preventDefault();kb.type(e.key)}};
-  document.addEventListener('keydown',keyHandler)}
+  app.querySelector('#sub').onclick=()=>submit(false)}
 
 async function onReveal(m){ON.screen='reveal';clearInterval(timer);unplay();const c=ON.cur;const order=[ON.pid,...ON.players.map(p=>p.id).filter(id=>id!==ON.pid)];
   const rows=order.map(id=>{const a=m.answers[id]||{text:'',secs:120,hints:0};const r=gradeOne(c,a.text);const p=st(id);
@@ -968,9 +989,9 @@ function home(){unplay();warmPool();try{FX.splash(14)}catch(e){}scoresEl.innerHT
   </div>
   ${scene(5,'idle')}
   <div class="row"><button class="btn" id="go">Start game</button><button class="btn" id="onl">Play online</button><button class="btn ghost" id="cab">Trophies ${ACH.filter(a=>store.ach[a[0]]).length}/${ACH.length}</button></div>
-  <details class="set"><summary>Settings</summary><label class="tog"><input type="checkbox" id="snd" ${SOUND?'checked':''}> Gunshot sound</label><label class="tog"><input type="checkbox" id="hap" ${HAPTIC?'checked':''}> Key buzz (haptics)</label></details></section>`;
+  <details class="set"><summary>Settings</summary><label class="tog"><input type="checkbox" id="snd" ${SOUND?'checked':''}> Gunshot sound</label><label class="tog"><input type="checkbox" id="hap" ${HAPTIC?'checked':''}> Key buzz (haptics)</label><label class="tog"><input type="checkbox" id="nkb" ${NATIVEKB?'checked':''}> Use my phone's own keyboard (Gboard)</label></details></section>`;
   app.querySelectorAll('.mode[data-m]').forEach(b=>b.onclick=()=>{G.mode=+b.dataset.m;store.mode=G.mode;save();home()});app.querySelectorAll('.mode[data-d]').forEach(b=>b.onclick=()=>{G.diff=b.dataset.d;store.diff=G.diff;save();home()});
-  app.querySelector('#go').onclick=start;app.querySelector('#snd').onchange=e=>{SOUND=e.target.checked;store.sound=SOUND;save()};app.querySelector('#hap').onchange=e=>{HAPTIC=e.target.checked;store.haptic=HAPTIC;save();haptic(15)};app.querySelector('#cab').onclick=cabinet;app.querySelector('#onl').onclick=()=>onlineMenu();}
+  app.querySelector('#go').onclick=start;app.querySelector('#snd').onchange=e=>{SOUND=e.target.checked;store.sound=SOUND;save()};app.querySelector('#hap').onchange=e=>{HAPTIC=e.target.checked;store.haptic=HAPTIC;save();haptic(15)};app.querySelector('#nkb').onchange=e=>{NATIVEKB=e.target.checked;store.nativekb=NATIVEKB;save()};app.querySelector('#cab').onclick=cabinet;app.querySelector('#onl').onclick=()=>onlineMenu();}
 
 async function start(){try{FX.splash(34)}catch(e){}G.names=[0,1].map(i=>(document.getElementById('n'+i)?.value.trim()||`Player ${i+1}`));store.names=G.names;save();
   G.players=G.names.slice(0,G.mode).map(n=>({name:n,score:0,streak:0,bestStreak:0,mean:0,gems:0,gemTot:0,hintsUsed:0}));G.day5=null;G.round=0;G.queue=[];G.live=true;
@@ -994,11 +1015,11 @@ function haptic(ms=12){if(!HAPTIC)return;try{if(navigator.vibrate&&navigator.vib
   if(!hapEl){hapEl=document.createElement('label');hapEl.setAttribute('aria-hidden','true');hapEl.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;hapEl.append(i);document.body.append(hapEl)}
   hapEl.click()}catch(e){}}
 /* ---------- on-screen keyboard ---------- */
-const LAYERS={abc:[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['shift','z','x','c','v','b','n','m','del'],['123',',','space','.',"'"]],
-  num:[['1','2','3','4','5','6','7','8','9','0'],['-','/',':',';','(',')','£','&','@','"'],['#','?','!','%','+','=','*','del'],['abc',',','space','.',"'"]]};
-const KLAB={shift:'⇧',del:'⌫',space:'space','123':'123',abc:'ABC'};
+const LAYERS={abc:[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['shift','z','x','c','v','b','n','m','del'],['123',',','space','.','go']],
+  num:[['1','2','3','4','5','6','7','8','9','0'],['-','/',':',';','(',')','£','&','@','"'],['#','?','!','%','+','=','*',"'",'del'],['abc',',','space','.','go']]};
+const KLAB={shift:'⇧',del:'⌫',space:'space','123':'123',abc:'ABC',go:'Go'};
 let keyHandler=null;
-function unplay(){document.body.classList.remove('play');if(keyHandler){document.removeEventListener('keydown',keyHandler);keyHandler=null}}
+function unplay(){document.body.classList.remove('play');vvStop();if(keyHandler){document.removeEventListener('keydown',keyHandler);keyHandler=null}}
 /* ---------- predictive text (Gboard-style 3-word strip) ---------- */
 const COMMON=[...new Set(`the to and of a in is that for it was on he with as they at be this have from by are not but had his what all were we when there can an your which their said if do will each about how up out them then she many some so these would other into has more her two like him see time could no make than first been its who now people my made over did down only way find use may water long little very after words called just where most know get through back much go good new write our me man too any day same right look think also around another came come work three must because does part even place well such here take why help put different away again off went old number great tell men say small every found still between name should home big give air line set own under read last never us left end along while might next sound below saw something thought both few those always show large often together asked house world going want school important until form food keep children feet land side without once life enough took four head above kind began almost live page got need far hand high year mother light country father let night being second soon story since white ever paper hard near better best across during today however sure knew it's try told young sun thing whole hear heard several change answer room against top turned learn point city play toward five himself usually money seen didn't car morning i'm body upon family later turn move face door cut done group true leave market police government week fire shop shops goods state announced close closed main burned plenty last sunday monday rain traffic roads office yesterday caused heavy arrested stole stolen investigation suspected couldn't can't don't doesn't won't isn't wasn't they're there's that's people's lagos abuja nigeria ghana accra president election court killed died death news report reported according also already still ongoing because however while`.split(/\s+/))];
 const RANK=new Map(COMMON.map((w,i)=>[w,i]));
@@ -1019,11 +1040,11 @@ function predictor(passage){const vocab=new Map();
     const list=hits.slice(0,known?2:3).map(h=>cap(h.w));if(known)list.unshift(cap(vocab.get(p).w));
     return {part,list:list.slice(0,3),literal:!known}}}
 
-function keyboard(kbEl,onChange,predict){const S={text:'',layer:'',shift:true,caps:false,lastShift:0,lastSpace:0};
+function keyboard(kbEl,onChange,predict,onGo){const S={text:'',layer:'',shift:true,caps:false,lastShift:0,lastSpace:0};
   const auto=()=>{if(S.caps)return;S.shift=S.layer==='abc'&&(S.text===''||/[.!?]\s$/.test(S.text))};
   let pop=null;
-  const DIG={q:'1',w:'2',e:'3',r:'4',t:'5',y:'6',u:'7',i:'8',o:'9',p:'0'};
-  const draw=layer=>{S.layer=layer;kbEl.innerHTML=(predict?'<div class="kbs"><button type="button" class="sug" data-s="0"></button><button type="button" class="sug mid" data-s="1"></button><button type="button" class="sug" data-s="2"></button></div>':'')+LAYERS[layer].map(r=>`<div class="kr">${r.map(k=>`<button type="button" class="key ${KLAB[k]?'sp k-'+k:'ch'}" data-k="${esc(k)}" aria-label="${k==='del'?'Backspace':k==='shift'?'Shift':k==='space'?'Space':esc(k)}"${DIG[k]&&layer==='abc'?` data-alt="${DIG[k]}"`:''}>${esc(KLAB[k]||k)}</button>`).join('')}</div>`).join('');
+  const DIG={q:'1',w:'2',e:'3',r:'4',t:'5',y:'6',u:'7',i:'8',o:'9',p:'0','.':"'"};
+  const draw=layer=>{S.layer=layer;kbEl.dataset.l=layer;kbEl.innerHTML=(predict?'<div class="kbs"><button type="button" class="sug" data-s="0"></button><button type="button" class="sug mid" data-s="1"></button><button type="button" class="sug" data-s="2"></button></div>':'')+LAYERS[layer].map((r,ri)=>`<div class="kr r${ri}">${r.map(k=>`<button type="button" class="key ${KLAB[k]?'sp k-'+k:'ch'}" data-k="${esc(k)}" aria-label="${k==='del'?'Backspace':k==='shift'?'Shift':k==='space'?'Space':k==='go'?'Go':esc(k)}"${DIG[k]&&layer==='abc'?` data-alt="${DIG[k]}"`:''}>${esc(KLAB[k]||k)}</button>`).join('')}</div>`).join('');
     pop=document.createElement('div');pop.className='kpop';pop.setAttribute('aria-hidden','true');kbEl.append(pop);labels()};
   let SUG=[];const strip=()=>{if(!predict)return;const r=predict(S.text);SUG=r.list;const bs=kbEl.querySelectorAll('.sug');
     const order=r.part&&r.literal?[r.part,...r.list]:r.list;const slots=[order[1],order[0],order[2]];if(r.part&&r.literal){slots[0]='“'+r.part+'”';slots[1]=r.list[0];slots[2]=r.list[1]}
@@ -1038,6 +1059,7 @@ function keyboard(kbEl,onChange,predict){const S={text:'',layer:'',shift:true,ca
   const press=(k)=>{
     if(k==='del'){S.text=S.text.slice(0,-1)}
     else if(k==='shift'){const now=Date.now();if(now-S.lastShift<320){S.caps=true;S.shift=true}else if(S.caps){S.caps=false;S.shift=false}else S.shift=!S.shift;S.lastShift=now;labels();onChange(S.text);return}
+    else if(k==='go'){onGo&&onGo();return}
     else if(k==='123'){draw('num');return}else if(k==='abc'){draw('abc');auto();labels();return}
     else if(k==='space'){const now=Date.now();if(/[\p{L}\p{N}] $/u.test(S.text)&&now-S.lastSpace<380){S.text=S.text.slice(0,-1)+'. '}else if(S.text&&!S.text.endsWith(' '))S.text+=' ';S.lastSpace=now}
     else{S.text+=(S.shift||S.caps)?k.toUpperCase():k;if(S.shift&&!S.caps)S.shift=false}
@@ -1053,28 +1075,51 @@ function keyboard(kbEl,onChange,predict){const S={text:'',layer:'',shift:true,ca
   draw('abc');
   return {press,get text(){return S.text},type(ch){S.text+=ch;auto();labels();onChange(S.text)},back(){press('del')}}}
 
+/* ---------- answer box: the phone's own keyboard (Gboard etc.) or the built-in one ---------- */
+let NATIVEKB=store.nativekb!==false,vvOff=null;
+function vvStop(){if(vvOff)vvOff()}
+function vvStart(onSize){vvStop();const v=window.visualViewport;if(!v)return;
+  const f=()=>{const el=document.querySelector('.askv');if(!el)return;el.style.height=v.height+'px';el.style.top=v.offsetTop+'px';if(window.scrollY)scrollTo(0,0);if(onSize)onSize()};
+  v.addEventListener('resize',f);v.addEventListener('scroll',f);vvOff=()=>{v.removeEventListener('resize',f);v.removeEventListener('scroll',f);vvOff=null};f()}
+const ansHTML=()=>NATIVEKB?`<div class="ansbox nat" id="ans"><textarea id="ta" rows="3" aria-label="Your English translation" placeholder="Tap here and say it your own way, in English…" enterkeyhint="send" autocapitalize="sentences" autocorrect="on" autocomplete="off" spellcheck="true"></textarea></div>`:`<div class="ansbox" id="ans" role="textbox" aria-label="Your English translation" aria-live="polite"><span class="ph">Say it your own way, in English…</span><span class="tx"></span><i class="caret"></i></div>`;
+const kbHTML=()=>NATIVEKB?'':'<div class="kb" id="kb"></div>';
+function answerKit(root,o){const box=root.querySelector('#ans');
+  if(NATIVEKB){const ta=box.querySelector('textarea');
+    ta.addEventListener('input',()=>{box.classList.remove('warn');if(o.onChange)o.onChange(ta.value)});
+    ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();o.onGo()}});
+    const focus=()=>{try{ta.focus({preventScroll:true})}catch(x){ta.focus()}};
+    const av=root.querySelector('.askv');if(av)av.addEventListener('pointerup',e=>{if(!e.target.closest('button,a,textarea,summary'))focus()});
+    root.querySelectorAll('.abtns .btn').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
+    keyHandler=e=>{if(e.metaKey||e.ctrlKey||e.altKey||document.activeElement===ta)return;if(e.key.length===1||e.key==='Backspace')focus()};
+    document.addEventListener('keydown',keyHandler);
+    vvStart(o.onSize);focus();
+    return {box,get text(){return ta.value},warn(m){haptic(40);box.classList.add('warn');ta.placeholder=m}}}
+  const tx=box.querySelector('.tx'),ph=box.querySelector('.ph');
+  const kb=keyboard(root.querySelector('#kb'),t=>{tx.textContent=t;ph.style.display=t?'none':'';box.scrollTop=box.scrollHeight;box.classList.remove('warn');if(o.onChange)o.onChange(t)},o.predict,o.onGo);
+  keyHandler=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Enter'){e.preventDefault();o.onGo()}else if(e.key==='Backspace'){e.preventDefault();kb.back()}else if(e.key.length===1){e.preventDefault();kb.type(e.key)}};
+  document.addEventListener('keydown',keyHandler);
+  return {box,get text(){return kb.text},warn(m){haptic(40);box.classList.add('warn');ph.textContent=m;ph.style.display=kb.text?'none':''}}}
+
 function ask(){const pi=G.order[G.turn];const c=G.cur;TIME=c.limit||timeFor(c.text);const t0=Date.now();let hints=0;c.hints[pi]=0;let warned=false;
   document.body.classList.add('play');
   app.innerHTML=`<section class="askv">
   <div class="atop"><div class="arow"><span class="day">Day ${G.round}/${ROUNDS} · ${esc(STOPS[G.round-1])}</span><span class="who" style="color:${color(pi)}">${esc(G.players[pi].name)}'s shot</span></div>
    <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">+10</span></div></div>
   <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}<ul class="hints" id="hints"></ul></div>
-  <div class="ansbox" id="ans" role="textbox" aria-label="Your English translation" aria-live="polite"><span class="ph">Say it your own way, in English…</span><span class="tx"></span><i class="caret"></i></div>
+  ${ansHTML()}
   <div class="abtns">${c.an.gems.length?`<button class="btn ghost" id="hint">Ask Tunde −${HINT_COST}</button>`:''}${G.turn===0&&!G.swapped?'<button class="btn ghost" id="swap">New tori</button>':''}<button class="btn" id="sub">Pull!</button></div>
-  <div class="kb" id="kb"></div></section>`;
-  const ring=app.querySelector('#ring'),secs=app.querySelector('#secs'),spd=app.querySelector('#spd'),box=app.querySelector('#ans'),tx=box.querySelector('.tx'),ph=box.querySelector('.ph');
+  ${kbHTML()}</section>`;
+  const ring=app.querySelector('#ring'),secs=app.querySelector('#secs'),spd=app.querySelector('#spd');
   const fit=()=>{const ap=app.querySelector('#apass'),pt=app.querySelector('#ptext');if(!ap)return;let f=20;pt.style.fontSize=f+'px';while(ap.scrollHeight>ap.clientHeight&&f>14){f-=1;pt.style.fontSize=f+'px'}};
   fit();addEventListener('resize',fit,{once:true});
-  const kb=keyboard(app.querySelector('#kb'),t=>{tx.textContent=t;ph.style.display=t?'none':'';box.scrollTop=box.scrollHeight;box.classList.remove('warn')},predictor(c.text));
+  const kit=answerKit(app,{predict:predictor(c.text),onGo:()=>submit(false),onSize:fit});const box=kit.box;
   clearInterval(timer);timer=setInterval(()=>{const left=Math.max(0,TIME-(Date.now()-t0)/1000);secs.textContent=Math.ceil(left);ring.style.width=(left/TIME*100)+'%';ring.classList.toggle('low',left<Math.min(15,TIME*.25));spd.textContent=left>0?`+${Math.round(10*left/TIME)}`:'+0';
     if(left<=10&&!warned){warned=true;haptic(60);box.classList.add('hurry')}if(left<=0)submit(true)},250);
   const hb=app.querySelector('#hint'),hl=app.querySelector('#hints'),avail=c.an.gems;
   if(hb)hb.onclick=()=>{haptic();if(hints>=MAX_HINTS||hints>=avail.length)return;const g=avail[hints++];c.hints[pi]=hints;const li=document.createElement('li');const b=document.createElement('b');b.textContent=g.pidgin;li.append(b,' = '+g.english);hl.append(li);fit();if(hints>=Math.min(MAX_HINTS,avail.length))hb.disabled=true};
-  const submit=(force)=>{const v=kb.text.trim();if(!force&&wc(v)<3){haptic(40);box.classList.add('warn');ph.textContent='Give it at least a few words…';ph.style.display=kb.text?'none':'';return}
+  const submit=(force)=>{const v=kit.text.trim();if(!force&&wc(v)<3){kit.warn('Give it at least a few words…');return}
     haptic(20);clearInterval(timer);unplay();learnWords(v);c.answers[pi]=v;c.secs[pi]=(Date.now()-t0)/1000;G.turn++;if(G.turn<G.order.length)handover();else reveal()};
   app.querySelector('#sub').onclick=()=>submit(false);
-  keyHandler=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Enter'){e.preventDefault();submit(false)}else if(e.key==='Backspace'){e.preventDefault();kb.back()}else if(e.key.length===1){e.preventDefault();kb.type(e.key)}};
-  document.addEventListener('keydown',keyHandler);
   const sw=app.querySelector('#swap');if(sw)sw.onclick=async()=>{haptic();clearInterval(timer);unplay();G.swapped=true;loading('Swapping tori…',50);prefetch();const k=G.cur;G.cur=await G.queue.shift();G.cur.answers=k.answers;G.cur.secs=k.secs;G.cur.hints=k.hints;prefetch();ask()}}
 
 /* ---------- achievements ---------- */
