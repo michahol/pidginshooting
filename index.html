@@ -818,22 +818,271 @@ const PKEYS_RAW=[
 const PKEYS=PKEYS_RAW.map(p=>p.map(([en,id,wd])=>({en,ideas:id.split(';').map(x=>x.split('|')),words:wd.split(',').map(x=>{const [p,e]=x.split('=');return {p,e}}).filter(x=>!GEM_BLOCK.has(x.p.toLowerCase())&&x.p!==x.e)})));
 
 const PR_SENTS=(()=>{const out=[];PRACTICE.forEach((p,i)=>{const ss=[...splitS(p),PRACTICE3[i]];ss.forEach((t,j)=>out.push({t,key:PKEYS[i]&&PKEYS[i][j]}))});return out})();
-function practiceFor(){const used=new Set(G.usedTexts||[]);const D=ACT();let c=PR_SENTS.filter(x=>!used.has(x.t)&&sentScore(x.t,D,used)>=0);if(!c.length)c=PR_SENTS.filter(x=>!used.has(x.t));if(!c.length)c=PR_SENTS;
-  const x=c[Math.random()*c.length|0];(G.usedTexts=G.usedTexts||[]).push(x.t);return {text:x.t,title:'Practice passage',url:'https://www.bbc.com/pidgin',live:false,key:x.key}}
+/* ---------- sentence bank: hand-written sentences + a BBC-Pidgin-style generator (5,000+ unique, each with an exact answer key) ---------- */
+const BANK_RAW=`Di rain wey fall yesterday cause plenti wahala for Lagos.|The rain that fell yesterday caused a lot of trouble in Lagos.|rain/downpour/storm/rainfall;yesterday;trouble/problems/chaos/disruption/havoc/flooding;lagos|wahala=trouble,plenti=a lot of
+Di goment don increase di price of petrol again.|The government has raised the price of petrol again.|government/authorities/state;increase/raise/raised/hike/hiked/up/higher;price/cost;petrol/fuel/gas;again/once more|goment=government
+Super Eagles don win dia match for Abuja.|The Super Eagles have won their match in Abuja.|super eagles/nigeria/team/eagles;win/won/beat/victory;match/game;abuja|dia=their
+Pipo dey vex sake of light wey no dey.|People are angry because there is no electricity.|people/residents/citizens;angry/upset/furious/annoyed/frustrated;because/due to/over;no electricity/no power/blackout/power cut/outage/no light|dey vex=are angry,sake of=because of
+Di school go reopen next Monday, di principal tok.|The school will reopen next Monday, the principal said.|school;reopen/open again/resume/restart;monday;principal/head teacher/headmaster|tok=said
+Police don arrest di man wey tiff di car.|Police have arrested the man who stole the car.|police/officers/cops;arrest/arrested/caught/detained;man/suspect/guy;steal/stole/stolen/theft;car/vehicle|tiff=steal
+Di musician don release new song dis week.|The musician released a new song this week.|musician/singer/artist;release/released/dropped/launched/out;new;song/track/single;week|don release=has released
+Market women dey complain sey sales don drop.|Market women are complaining that sales have dropped.|market/traders/sellers/women;complain/complaining/grumble/unhappy;sales/business/customers;drop/dropped/fall/fell/down/low/slow|sey=that
+Di pikin wey lost don return home.|The child who got lost has returned home.|child/kid/boy/girl;lost/missing;return/returned/back/home/found|pikin=child
+Plenti pipo don japa go abroad dis year.|Many people have emigrated abroad this year.|many/lots/a lot/plenty;people;emigrate/emigrated/left/moved/relocated/japa/migrate;abroad/overseas/out of the country/foreign;year|japa=emigrate
+Di flood don destroy many houses for di village.|The flood has destroyed many houses in the village.|flood/flooding/water;destroy/destroyed/damaged/wrecked/ruined/swept;many/several/lots;house/houses/homes;village/community|
+Doctors don begin strike for di whole kontri.|Doctors have started a strike across the whole country.|doctor/doctors/medics;start/started/begin/began/launched;strike/walkout/industrial action;whole/across/nationwide/entire/all over;country/nation/nigeria|kontri=country
+Di price of rice don go up for market.|The price of rice has gone up at the market.|price/cost;rice;up/rise/risen/increase/increased/higher/gone up;market|don go up=has gone up
+Na Friday di election go hold.|The election will take place on Friday.|election/vote/poll;friday;hold/take place/happen/held|na=it is
+Di governor promise sey im go fix di road.|The governor promised that he will fix the road.|governor;promise/promised/pledge/vowed/said;fix/repair/build/mend/rebuild;road/roads/street|im=he
+Students dey happy sey dem pass di exam.|Students are happy that they passed the exam.|student/students/pupils;happy/glad/pleased/excited/celebrating;pass/passed/succeed/success;exam/exams/test|dem=they
+Fire burn di big market for Kano.|Fire burned the big market in Kano.|fire/blaze/flames;burn/burned/burnt/destroyed/gutted;big/large/main;market;kano|
+Di president don travel go London.|The president has travelled to London.|president;travel/travelled/traveled/went/flew/visit/trip;london|don travel=has travelled
+Dis year harmattan dey very cold.|This year's harmattan is very cold.|year;harmattan/dry season/weather/dust;very/really/extremely;cold/chilly/freezing|
+Dem don open new hospital for di town.|They have opened a new hospital in the town.|open/opened/launched/built/new;new;hospital/clinic/health centre;town/city/community|dem=they
+Di bus driver comot di passengers for road.|The bus driver dropped the passengers on the road.|bus/danfo;driver;drop/dropped/left/removed/off/abandoned/out;passengers/riders/people;road/street/highway|comot=remove
+Many pikin no dey go school for di north.|Many children in the north do not go to school.|many/lots/a lot;child/children/kids/young;not/no/don't/do not/out of;school/education;north/northern|pikin=child
+Di football coach don resign from im work.|The football coach has resigned from his job.|football/soccer/team;coach/manager;resign/resigned/quit/stepped down/left;job/work/post/role|
+Na Davido sing dat song wey dey trend.|It was Davido who sang that trending song.|davido;sing/sang/singer/performed/artist;song/track/hit;trend/trending/viral/popular|dey trend=is trending
+Di thief run comot wen police reach.|The thief ran away when the police arrived.|thief/robber/criminal;ran/run/fled/escaped/away;police/officers/cops;arrive/arrived/came/got there/reached|run comot=fled
+Okada riders dey protest for di junction.|Motorbike taxi riders are protesting at the junction.|motorbike/motorcycle/okada/bike;rider/riders/drivers;protest/protesting/demonstrate/rally;junction/intersection/crossroads/road|okada=motorbike taxi
+Di senator don collect bribe, na im dem tok.|The senator took a bribe, that is what they said.|senator/lawmaker/politician;took/accepted/collected/received/take;bribe/bribes/kickback/money|collect=receive
+Pipo for Abuja no get water since Sunday.|People in Abuja have had no water since Sunday.|people/residents;abuja;no/without/lack/not;water/supply/tap;since sunday/sunday|no get=do not have
+Di new phone too cost for market.|The new phone is too expensive at the market.|new;phone/mobile/smartphone;expensive/cost/costly/pricey/too much;market/shops/stores|too cost=is too expensive
+Una suppose vote for di election.|You all should vote in the election.|you/everyone/people;should/must/ought/need;vote/voting;election/poll|una=you all
+Di baby wey born for road dey well.|The baby that was born on the road is doing well.|baby/newborn/infant;born/delivered/birth;road/street/roadside;well/fine/healthy/okay/good|dey well=is fine
+Farmers don begin plant dia crops.|Farmers have started planting their crops.|farmer/farmers;start/started/begin/began;plant/planting/sow/sowing/farming;crops/seeds/food|dia=their
+Di bridge wey break don cause traffic.|The bridge that broke has caused traffic.|bridge;broke/broken/collapsed/damaged/fell;cause/caused/led to/created;traffic/jam/gridlock/congestion|
+Dem don kidnap two students for di school.|Two students have been kidnapped from the school.|kidnap/kidnapped/abducted/taken/seized;two/2;student/students/pupils;school|
+Di new road go help traders well-well.|The new road will help traders a lot.|new;road/highway/route;help/helps/benefit/assist/support;trader/traders/sellers/business;a lot/greatly/very much/really|well-well=a lot
+Na fuel scarcity cause di long queue.|It was the fuel shortage that caused the long queue.|fuel/petrol/gas;scarcity/shortage/lack/not enough;cause/caused/led to/reason/because;long;queue/queues/line/lines|na=it was
+Nollywood actor don marry for Lagos.|A Nollywood actor has got married in Lagos.|nollywood/film/movie/actor/actress/star;marry/married/wedding/wed;lagos|
+Di teacher dey beg goment for salary.|The teacher is begging the government for salary.|teacher/teachers/lecturer;beg/begging/plead/pleading/ask/asking/appeal;government/authorities/state;salary/pay/wages/payment|goment=government
+Prices for market don double since January.|Prices at the market have doubled since January.|price/prices/cost/costs;market;double/doubled/twice/2x/risen/increased;january/since january|
+Na small pikin win di spelling competition.|It was a little child who won the spelling competition.|small/little/young;child/kid/boy/girl/pupil;win/won/beat/victory/champion;spelling/spelling bee;competition/contest|small pikin=little child
+Di storm don pull many roofs comot.|The storm has blown off many roofs.|storm/wind/rainstorm/windstorm;blew/pull/ripped/removed/off/destroyed/damaged;many/several/lots;roof/roofs/rooftops|comot=off
+Dem don catch di fraudster for airport.|The fraudster has been caught at the airport.|caught/catch/arrested/detained/apprehended;fraudster/scammer/conman/fraud/suspect;airport|
+Di tanker wey fall don block di highway.|The tanker that crashed has blocked the highway.|tanker/truck/lorry;fall/fell/crashed/overturned/accident/tipped;block/blocked/closed/shut/stopped;highway/road/expressway|
+Plenti fans dey wait for di stadium.|Lots of fans are waiting at the stadium.|many/lots/a lot/plenty/crowd;fans/supporters/people;wait/waiting/gathered;stadium/ground/arena|plenti=lots of
+Di minister don sack di director.|The minister has sacked the director.|minister/official;sack/sacked/fired/dismissed/removed;director/boss/head/chief|
+Pipo dey rush buy food before Christmas.|People are rushing to buy food before Christmas.|people/shoppers/residents;rush/rushing/hurry/hurrying/scramble;buy/buying/shop/shopping;food/groceries;christmas/xmas/holiday|
+Di church don give poor families food.|The church has given food to poor families.|church/pastor/congregation;give/gave/donate/donated/share/provided;poor/needy/struggling/low-income;family/families/households;food/meals|
+Di boy wey drown for river don die.|The boy who drowned in the river has died.|boy/child/kid/teenager;drown/drowned/drowning;river/water/stream;die/died/dead/death/passed|
+Di airport don close sake of bad weather.|The airport has closed because of bad weather.|airport/flights;close/closed/shut/suspended/stopped;because/due to/over;bad/poor/terrible;weather/storm/rain|sake of=because of
+Na tomorrow di results go come out.|The results will come out tomorrow.|results/grades/scores;tomorrow/next day;come out/released/published/announced/out|come out=be released
+Di landlord don increase house rent.|The landlord has increased the house rent.|landlord/owner/property owner;increase/raise/raised/hike/higher/up;rent/rents/house rent/housing|
+Many pipo don lose dia jobs dis month.|Many people have lost their jobs this month.|many/lots/plenty/several;people/workers/employees;lose/lost/sacked/fired/laid off/unemployed;job/jobs/work/employment;month|dia=their
+Di new law go ban plastic bags.|The new law will ban plastic bags.|new;law/rule/legislation/act/policy;ban/banned/prohibit/stop/outlaw;plastic;bags/bag|go ban=will ban
+Wetin cause di accident, police neva know.|The police do not yet know what caused the accident.|cause/caused/reason/why;accident/crash/collision;police/officers;not/don't/do not/yet/unknown/unclear/investigating|wetin=what,neva=not yet
+Di boxer don knock out im opponent.|The boxer has knocked out his opponent.|boxer/fighter;knock out/knocked out/ko/beat/defeated/floored/won;opponent/rival/challenger|im=his
+Di market go close for three days.|The market will close for three days.|market;close/closed/shut/shutdown;three/3;days/day|
+Pipo dey fear sake of di new disease.|People are afraid because of the new disease.|people/residents/public;afraid/fear/scared/worried/panic/frightened;because/due to/over;new;disease/illness/virus/sickness/outbreak|dey fear=are afraid
+Di pastor tok sey make pipo pray.|The pastor said that people should pray.|pastor/priest/cleric/preacher;said/told/say/urged/asked;people/everyone/congregation;pray/prayer/praying|make=should
+Di new bus station don open for Ikeja.|The new bus station has opened in Ikeja.|new;bus;station/terminal/park/stop;open/opened/launched;ikeja/lagos|
+Di footballer score two goals for di match.|The footballer scored two goals in the match.|footballer/player/striker;score/scored/netted;two/2/brace;goal/goals;match/game|
+Na Ghana dem play for di final.|It was Ghana they played in the final.|ghana/black stars;play/played/faced/met/against;final/cup final|na=it was
+Di nurses dey ask for better pay.|The nurses are asking for better pay.|nurse/nurses/health workers;ask/asking/demand/demanding/want/call;better/more/higher/increase;pay/salary/wages|
+Many pikin dey sell for street.|Many children are selling on the street.|many/lots/several;child/children/kids/young;sell/selling/hawk/hawking/vendor;street/streets/road|pikin=child
+Di power company don cut light for di area.|The power company has cut electricity in the area.|power/electricity/energy;company/firm/provider;cut/off/disconnected/shut/stopped;light/electricity/power/supply;area/neighbourhood/district/community|
+Di village pipo dey celebrate new year festival.|The villagers are celebrating the new year festival.|village/villagers/community/locals;celebrate/celebrating/party/party/mark;new year/yam;festival/celebration/feast|
+Di man wey win lottery don buy house.|The man who won the lottery has bought a house.|man/guy/winner;win/won;lottery/jackpot/prize;buy/bought/purchase/purchased;house/home/property|
+Di new airport go create plenti jobs.|The new airport will create lots of jobs.|new;airport;create/creating/bring/provide/generate;many/lots/plenty/a lot;job/jobs/employment/work|plenti=lots of
+Di judge don free di journalist.|The judge has freed the journalist.|judge/court;free/freed/release/released/acquitted/discharged;journalist/reporter/press|
+Dem dey build new stadium for Uyo.|They are building a new stadium in Uyo.|build/building/construct/constructing/new;new;stadium/arena/ground;uyo|dey build=are building
+Di old woman don clock one hundred years.|The old woman has turned one hundred years old.|old/elderly/grandma/woman/lady;turned/reach/reached/clock/celebrate/birthday;hundred/100/centenarian;years/year/old|clock=reach (an age)
+Pipo dey line up to collect palliative.|People are queuing up to collect relief supplies.|people/residents/citizens;line up/queue/queuing/wait/waiting/lined;collect/receive/get/take;palliative/relief/aid/food/support/help|
+Di new governor don swear in today.|The new governor was sworn in today.|new;governor;sworn in/swear in/inaugurated/took office/installed;today/now|
+Di flight don delay for five hours.|The flight has been delayed for five hours.|flight/plane/airline;delay/delayed/late/postponed/waiting;five/5;hours/hour|
+Di pikin dem dey play for di beach.|The children are playing on the beach.|child/children/kids/young;play/playing/fun;beach/shore/sea/coast|pikin dem=children
+Di house collapse for Lagos Island.|The building collapsed on Lagos Island.|house/building/block;collapse/collapsed/fell/fall/crumbled;lagos/island|
+Di new minister dey visit hospitals.|The new minister is visiting hospitals.|new;minister/official;visit/visiting/tour/touring/inspect;hospital/hospitals/clinics|
+Na Super Falcons win di cup.|It was the Super Falcons who won the cup.|super falcons/falcons/women/team/nigeria;win/won/lift/lifted/champion;cup/trophy/title|na=it was
+Di traders don close dia shops for protest.|The traders have closed their shops in protest.|trader/traders/sellers/merchants;close/closed/shut/shutdown;shop/shops/stores/business;protest/strike/demonstration/complaint|dia=their
+Di flood don cut off di whole community.|The flood has cut off the whole community.|flood/flooding/water;cut off/isolated/blocked/stranded/trapped;whole/entire/all;community/village/area/town|
+Di boy wey dey sell water don go back school.|The boy who was selling water has gone back to school.|boy/child/kid/teenager;sell/selling/hawk/hawker/vendor;water/sachet;back/return/returned/resume/again;school/education|
+Di goment don pay di workers dia salary.|The government has paid the workers their salary.|government/authorities/state;pay/paid/payment;worker/workers/staff/employees;salary/salaries/wages/pay|goment=government
+Di new song dey number one for chart.|The new song is number one on the chart.|new;song/track/single/tune;number one/no 1/1/top/first/topping;chart/charts/rankings/billboard|
+Di man dey shout sey im no do am.|The man is shouting that he did not do it.|man/guy/suspect;shout/shouting/insist/insisting/scream/protest/claim;not/didn't/innocent/deny/denies;do/did/crime/it|no do am=did not do it
+Pipo dey enjoy di cold weather.|People are enjoying the cold weather.|people/residents;enjoy/enjoying/like/love/loving;cold/cool/chilly;weather/temperature/climate|
+Di lecturers don end dia strike.|The lecturers have ended their strike.|lecturer/lecturers/teachers/academics/union/asuu;end/ended/stop/stopped/call off/called off/suspended;strike/walkout/industrial action|dia=their
+Di oga for di company don resign.|The boss of the company has resigned.|boss/head/chief/ceo/manager/oga;company/firm/business;resign/resigned/quit/stepped down/left|oga=boss
+Di road to Ibadan dey very bad.|The road to Ibadan is very bad.|road/highway/route;ibadan;very/really/extremely;bad/poor/terrible/damaged/rough|
+Di pikin dem dey learn computer for school.|The children are learning computing at school.|child/children/kids/pupils/students;learn/learning/study/studying/taught;computer/computers/computing/technology/coding;school/class|pikin dem=children
+Di cow don block di road for two hours.|The cows blocked the road for two hours.|cow/cows/cattle/herd;block/blocked/stop/stopped/obstruct;road/highway/street;two/2;hours/hour|
+Di wedding don cost di family plenti moni.|The wedding cost the family a lot of money.|wedding/marriage/ceremony;cost/costly/expensive/spent;family/families/relatives;a lot/plenty/much/huge/lots;money/cash/naira|plenti moni=a lot of money
+Di football fans dey vex wit di referee.|The football fans are angry with the referee.|football/soccer;fans/supporters;angry/upset/furious/annoyed;referee/ref/official|dey vex=are angry
+Di girl wey come first for WAEC don get scholarship.|The girl who came first in WAEC has won a scholarship.|girl/student/young woman;first/top/best/highest;waec/exam/exams;get/got/won/awarded/received;scholarship/bursary|
+Na di rain dey make di road bad.|It is the rain that is making the road bad.|rain/rainfall/downpour;make/making/cause/causing/damage/damaging;road/roads/street;bad/poor/damaged/terrible|na=it is
+Di new president go speak tomorrow.|The new president will speak tomorrow.|new;president/leader;speak/talk/address/speech;tomorrow/next day|go speak=will speak
+Di robbers don attack di bank for Benin.|The robbers have attacked the bank in Benin.|robber/robbers/thieves/gunmen/criminals;attack/attacked/raid/raided/robbed/hit;bank;benin|
+Many pipo dey sick sake of dirty water.|Many people are sick because of dirty water.|many/lots/plenty/several;people/residents;sick/ill/illness/disease/unwell;because/due to/from/over;dirty/contaminated/unclean/polluted/bad;water|sake of=because of
+Di new film dey break box office record.|The new film is breaking box office records.|new;film/movie/nollywood;break/breaking/broke/beat/smash;box office/cinema/ticket/sales;record/records|
+Di fishermen no fit go sea sake of storm.|The fishermen could not go to sea because of the storm.|fisherman/fishermen/fishers;not/couldn't/could not/unable/cannot;go/sail/out/fishing;sea/ocean/water;because/due to/over;storm/weather/wind/rough|no fit=could not
+Di pikin wey kidnappers carry don escape.|The child taken by kidnappers has escaped.|child/kid/boy/girl;kidnapper/kidnappers/abductors/captors;carry/took/taken/abducted/seized;escape/escaped/freed/fled/free|carry=take away`;
+function parseBankLine(l){const [p,e,id,wd]=l.split('|');if(!p||!e||!id)return null;return {t:p.trim(),key:{en:e.trim(),ideas:id.split(';').map(x=>x.split('/').map(y=>y.trim().toLowerCase()).filter(Boolean)).filter(a=>a.length),words:(wd||'').split(',').map(x=>{const [a,b]=x.split('=');return a&&b?{p:a.trim(),e:b.trim()}:null}).filter(Boolean)}}}
+/* subjects: [pidgin, english, plural, ideas, tags, pidgin words] */
+const G_SUBJ=[
+ ['Di goment','The government',0,'government/authorities/state/officials','gov','goment=government'],
+ ['Di federal goment','The federal government',0,'federal/national/government/authorities','gov','goment=government'],
+ ['Di governor','The governor',0,'governor','gov',''],
+ ['Di president','The president',0,'president/leader','gov',''],
+ ['Di senators','The senators',1,'senators/lawmakers/senate/legislators','gov',''],
+ ['Police','The police',1,'police/officers/cops','police',''],
+ ['Soldiers','Soldiers',1,'soldiers/army/military/troops','police',''],
+ ['Di traders','The traders',1,'traders/sellers/merchants/market','trade',''],
+ ['Market women','Market women',1,'market;women/traders/sellers','trade',''],
+ ['Students','Students',1,'students/pupils','edu',''],
+ ['Di lecturers','The lecturers',1,'lecturers/teachers/academics/union','edu worker',''],
+ ['Doctors','Doctors',1,'doctors/medics','health worker',''],
+ ['Nurses','Nurses',1,'nurses/health workers','health worker',''],
+ ['Farmers','Farmers',1,'farmers','farm',''],
+ ['Okada riders','Motorbike taxi riders',1,'motorbike/okada/motorcycle/bike;riders/drivers','transport','okada=motorbike taxi'],
+ ['Di bus drivers','The bus drivers',1,'bus/danfo/transport;drivers','transport',''],
+ ['Pipo for di area','People in the area',1,'people/residents/locals/community','people','pipo=people'],
+ ['Plenti pipo','Many people',1,'many/lots/plenty/a lot;people/residents','people','pipo=people,plenti=many'],
+ ['Youths','Young people',1,'youths/young people/youth/young','people',''],
+ ['Di workers','The workers',1,'workers/staff/employees/union','worker',''],
+ ['Di fans','The fans',1,'fans/supporters','fans',''],
+ ['Di Super Eagles','The Super Eagles',1,'super eagles/eagles/nigeria/team','team',''],
+ ['Di coach','The coach',0,'coach/manager','team',''],
+ ['Di musician','The musician',0,'musician/singer/artist','music',''],
+ ['Di company','The company',0,'company/firm/business','biz',''],
+ ['Di bank','The bank',0,'bank/lender','biz',''],
+ ['Di court','The court',0,'court/judge/tribunal','court',''],
+ ['Di church','The church',0,'church/pastor/congregation','church',''],
+ ['Di landlords','The landlords',1,'landlords/property owners/owners','land',''],
+ ['Di oga for di company','The boss of the company',0,'boss/head/chief/ceo/manager;company/firm','biz','oga=boss']];
+/* actions: [pidgin, base, past participle, -ing, ideas, tags, pidgin words] */
+const G_ACT=[
+ ['increase di price of petrol','increase the price of petrol','increased the price of petrol','increasing the price of petrol','increase/raise/hike/higher/up/rise;price/cost/prices;petrol/fuel/gas','gov',''],
+ ['reduce di price of food','reduce the price of food','reduced the price of food','reducing the price of food','reduce/cut/lower/drop/cheaper/less;price/cost/prices;food','gov',''],
+ ['build new road','build a new road','built a new road','building a new road','build/construct/built/construction;new;road/roads/highway','gov',''],
+ ['open new hospital','open a new hospital','opened a new hospital','opening a new hospital','open/opened/launch/build/built;new;hospital/clinic/health centre','gov',''],
+ ['pay di workers dia salary','pay the workers their salary','paid the workers their salary','paying the workers their salary','pay/paid/payment;workers/staff/employees;salary/salaries/wages/pay','gov biz','dia=their'],
+ ['ban okada for di city','ban motorbike taxis in the city','banned motorbike taxis in the city','banning motorbike taxis in the city','ban/banned/prohibit/outlaw/stop;motorbike/okada/motorcycle/bike;city/town','gov','okada=motorbike taxi'],
+ ['close all di schools','close all the schools','closed all the schools','closing all the schools','close/closed/shut/shutdown;all/every;school/schools','gov',''],
+ ['share food give poor families','share food with poor families','shared food with poor families','sharing food with poor families','share/give/distribute/donate/hand/provide;food;poor/needy/struggling/low-income;families/households','gov church','share=distribute'],
+ ['increase di minimum wage','increase the minimum wage','increased the minimum wage','increasing the minimum wage','increase/raise/hike/higher/up;minimum wage/wage/wages/salary/pay','gov',''],
+ ['sack plenti workers','sack many workers','sacked many workers','sacking many workers','sack/fire/dismiss/lay off/laid off/sacked/fired;many/lots/plenty/a lot;workers/staff/employees','gov biz','plenti=many'],
+ ['cancel di election','cancel the election','cancelled the election','cancelling the election','cancel/cancelled/call off/scrap/postpone;election/vote/poll','gov',''],
+ ['launch new train service','launch a new train service','launched a new train service','launching a new train service','launch/start/open/introduce/new;train/rail/railway;service/line','gov',''],
+ ['fix di bad roads','fix the bad roads','fixed the bad roads','fixing the bad roads','fix/repair/mend/rebuild;bad/damaged/poor/broken;road/roads','gov',''],
+ ['give students free laptops','give students free laptops','given students free laptops','giving students free laptops','give/gave/provide/donate/hand;students/pupils;free;laptops/laptop/computers','gov',''],
+ ['remove fuel subsidy','remove the fuel subsidy','removed the fuel subsidy','removing the fuel subsidy','remove/end/stop/scrap/cancel/removal;fuel/petrol;subsidy/subsidies','gov',''],
+ ['arrest two suspects','arrest two suspects','arrested two suspects','arresting two suspects','arrest/arrested/catch/caught/detain/detained;two/2;suspects/men/people/suspect','police',''],
+ ['rescue di kidnapped students','rescue the kidnapped students','rescued the kidnapped students','rescuing the kidnapped students','rescue/rescued/free/freed/save/saved/release;kidnapped/abducted/hostage/captive;students/pupils','police',''],
+ ['block di main road','block the main road','blocked the main road','blocking the main road','block/blocked/close/closed/shut/barricade;main/major;road/highway/street','police transport people',''],
+ ['search di market','search the market','searched the market','searching the market','search/raid/check/inspect/comb;market','police',''],
+ ['catch di thieves','catch the thieves','caught the thieves','catching the thieves','catch/caught/arrest/arrested/nab;thieves/thief/robbers/criminals','police',''],
+ ['recover di stolen car','recover the stolen car','recovered the stolen car','recovering the stolen car','recover/recovered/found/find/return/retrieve;stolen/missing;car/vehicle','police',''],
+ ['close dia shops','close their shops','closed their shops','closing their shops','close/closed/shut/shutdown/lock;shops/shop/stores/business','trade','dia=their'],
+ ['protest for street','protest in the streets','protested in the streets','protesting in the streets','protest/protested/demonstrate/rally/march;street/streets/road/roads','trade people worker transport edu',''],
+ ['complain about di high prices','complain about the high prices','complained about the high prices','complaining about the high prices','complain/complained/grumble/unhappy/angry/moan;high/rising/expensive/higher;prices/price/cost/costs','trade people',''],
+ ['beg goment for help','beg the government for help','begged the government for help','begging the government for help','beg/plead/appeal/ask/asked/call;government/authorities/state;help/support/assistance/aid','trade people farm worker','goment=government'],
+ ['sell dia goods for half price','sell their goods at half price','sold their goods at half price','selling their goods at half price','sell/sold/selling;goods/products/items/stock;half/50/cheap/discount/reduced;price','trade','dia=their'],
+ ['vote for di election','vote in the election','voted in the election','voting in the election','vote/voted/voting;election/poll','people edu worker trade',''],
+ ['queue for petrol','queue for petrol','queued for petrol','queuing for petrol','queue/queued/queuing/line/wait/waiting;petrol/fuel/gas','people transport',''],
+ ['japa go abroad','emigrate abroad','emigrated abroad','emigrating abroad','emigrate/emigrated/leave/left/relocate/move/migrate/japa;abroad/overseas/foreign/out of the country','people health edu worker','japa=emigrate'],
+ ['celebrate di new year','celebrate the new year','celebrated the new year','celebrating the new year','celebrate/celebrated/party/mark;new year/year','people church fans',''],
+ ['clean di streets','clean the streets','cleaned the streets','cleaning the streets','clean/cleaned/clear/tidy/sweep;street/streets/roads/area','people',''],
+ ['write dia exams','write their exams','written their exams','writing their exams','write/wrote/sit/sat/take/took/taking;exam/exams/test/tests','edu','dia=their'],
+ ['resume school','return to school','returned to school','returning to school','return/returned/back/resume/resumed/go back/went back;school/classes/class','edu',''],
+ ['begin strike','begin a strike','begun a strike','beginning a strike','start/started/begin/began/launch/go on;strike/walkout/industrial action','worker',''],
+ ['end dia strike','end their strike','ended their strike','ending their strike','end/ended/stop/stopped/call off/called off/suspend;strike/walkout/industrial action','worker','dia=their'],
+ ['ask for better pay','ask for better pay','asked for better pay','asking for better pay','ask/asked/demand/request/want/call;better/more/higher/increase;pay/salary/wages','worker',''],
+ ['treat di sick pipo free','treat the sick for free','treated the sick for free','treating the sick for free','treat/treated/care/attend/help;sick/ill/patients/people;free/no charge/without charge','health','pipo=people'],
+ ['plant dia crops','plant their crops','planted their crops','planting their crops','plant/planted/planting/sow/sowed;crops/seeds/farms','farm','dia=their'],
+ ['harvest dia yam','harvest their yams','harvested their yams','harvesting their yams','harvest/harvested/reap/collect/gather;yam/yams/crops','farm','dia=their'],
+ ['lose dia crops to flood','lose their crops to flooding','lost their crops to flooding','losing their crops to flooding','lose/lost/destroyed/damaged/ruined;crops/farms/harvest;flood/flooding/floods/water','farm','dia=their'],
+ ['increase transport fare','increase transport fares','increased transport fares','increasing transport fares','increase/raise/hike/higher/up;transport/bus/taxi/travel;fare/fares/price/cost','transport',''],
+ ['win di match','win the match','won the match','winning the match','win/won/beat/victory/winning;match/game','team',''],
+ ['lose di final','lose the final','lost the final','losing the final','lose/lost/defeat/defeated/beaten;final/cup final','team',''],
+ ['play Ghana','play Ghana','played Ghana','playing Ghana','play/played/face/faced/against/meet;ghana/black stars','team',''],
+ ['celebrate di victory','celebrate the victory','celebrated the victory','celebrating the victory','celebrate/celebrated/party/cheer/cheering;victory/win/winning','fans team',''],
+ ['sign new striker','sign a new striker','signed a new striker','signing a new striker','sign/signed/buy/bought/recruit;new;striker/player/forward','team',''],
+ ['release new album','release a new album','released a new album','releasing a new album','release/released/drop/dropped/launch/out;new;album/record/music','music',''],
+ ['perform for di concert','perform at the concert','performed at the concert','performing at the concert','perform/performed/sing/sang/play/show;concert/show/gig/festival','music',''],
+ ['win award','win an award','won an award','winning an award','win/won/receive/got/awarded;award/prize/trophy','music team',''],
+ ['increase di price of data','increase the price of data','increased the price of data','increasing the price of data','increase/raise/hike/higher/up;price/cost/prices;data/internet/airtime/mobile','biz',''],
+ ['open new branch','open a new branch','opened a new branch','opening a new branch','open/opened/launch/new;branch/office/store/outlet','biz',''],
+ ['free di journalist','free the journalist','freed the journalist','freeing the journalist','free/freed/release/released/acquit/acquitted/discharge;journalist/reporter/press','court',''],
+ ['jail di former governor','jail the former governor','jailed the former governor','jailing the former governor','jail/jailed/sentence/sentenced/imprison/prison/convict;former/ex/old;governor','court',''],
+ ['adjourn di case','adjourn the case','adjourned the case','adjourning the case','adjourn/adjourned/postpone/delay/suspend;case/trial/hearing','court',''],
+ ['pray for peace','pray for peace','prayed for peace','praying for peace','pray/prayed/prayer/praying;peace/calm/unity','church people',''],
+ ['increase house rent','increase house rents','increased house rents','increasing house rents','increase/raise/hike/higher/up/rise;rent/rents/house rent/housing','land',''],
+ ['send pipo comot from dia houses','evict people from their homes','evicted people from their homes','evicting people from their homes','evict/evicted/remove/removed/send away/kick out/force out;people/tenants/residents;homes/houses/home/house','land gov','pipo=people,comot=out'],
+ ['chop di moni','embezzle the money','embezzled the money','embezzling the money','embezzle/embezzled/steal/stole/stolen/misuse/chop;money/funds/cash','gov','chop moni=embezzle money'],
+ ['carry case go court','take the case to court','taken the case to court','taking the case to court','take/took/taken/file/sue/sued/bring;case/matter/lawsuit;court','people worker trade','carry=take']];
+const G_PLACE=['Lagos','Abuja','Kano','Ibadan','Port Harcourt','Enugu','Benin City','Jos','Kaduna','Owerri','Calabar','Warri','Onitsha','Aba','Ilorin','Maiduguri','Sokoto','Uyo','Abeokuta','Akure'];
+/* times per tense: [pidgin, english, ideas] */
+const G_TIME={perf:[['dis week','this week','week'],['dis month','this month','month'],['dis year','this year','year'],['today','today','today/now']],
+  fut:[['next week','next week','next week/week'],['next month','next month','next month/month'],['tomorrow','tomorrow','tomorrow'],['next year','next year','next year/year']],
+  prog:[['now','now','now/currently/right now'],['dis week','this week','week']],
+  neg:[['yesterday','yesterday','yesterday'],['last week','last week','last week/week'],['last month','last month','last month/month']],neva:[]};
+/* reasons: [pidgin, english, ideas, tags, words] */
+const G_WHY=[
+ ['sake of di high cost of living','because of the high cost of living','because/due to/over/as;high/rising/expensive;cost of living/prices/living costs/expenses','trade people worker transport land','sake of=because of'],
+ ['sake of insecurity','because of insecurity','because/due to/over;insecurity/security/violence/attacks/crime/danger','gov police people farm edu','sake of=because of'],
+ ['sake of di flood','because of the flood','because/due to/over;flood/flooding/floods/water','gov people farm edu trade','sake of=because of'],
+ ['sake of di bad roads','because of the bad roads','because/due to/over;bad/poor/damaged;roads/road','transport trade people','sake of=because of'],
+ ['sake of fuel scarcity','because of the fuel shortage','because/due to/over;fuel/petrol;scarcity/shortage/lack/not enough','transport people gov trade','sake of=because of'],
+ ['becos dem neva pay dem salary','because they have not been paid their salary','because/as/since;not/yet/unpaid/haven\'t/owed;paid/pay/salary/wages','worker edu health','becos=because,neva=have not'],
+ ['afta di election','after the election','after/following/once;election/vote/poll','gov people','afta=after'],
+ ['sake of di new tax','because of the new tax','because/due to/over;new;tax/taxes/levy','trade biz people transport','sake of=because of']];
+const G_TAIL=[[' and pipo dey vex',' and people are angry','people/residents/public;angry/upset/furious/annoyed','*','dey vex=are angry'],
+  [' but goment neva respond',' but the government has not responded','government/authorities;not/yet/no/silent/hasn\'t;respond/responded/reply/replied/comment/reaction','*','neva=has not'],
+  [' and many pipo don support dem',' and many people have supported them','many/lots/plenty;people/residents;support/supported/backing/back/backed','*',''],
+  [' and dem go meet again next week',' and they will meet again next week','meet/meeting/talks;again/another;next week/week','*',''],
+  [' but dem no give any reason',' but they did not give any reason','not/no/didn\'t/without;reason/explanation/why','*',''],
+  [' and di matter don cause plenti wahala',' and the matter has caused a lot of trouble','matter/issue/situation;cause/caused/created;lot/plenty/much;trouble/problems/chaos/tension','*','wahala=trouble'],
+  [' wey make traders lose moni',' which made traders lose money','trader/traders/sellers/business;lose/lost/losses;money/cash/income','*','moni=money']];
+const G_REP=[['Di police spokesman','The police spokesman','police/spokesman/spokesperson/officers','police people trade transport'],['Witnesses','Witnesses','witnesses/eyewitnesses/people/residents','*'],
+  ['Di minister','The minister','minister/official/government','gov worker edu health'],['Local reporters','Local reporters','reporters/journalists/media/press/news','*'],['Di union leader','The union leader','union/leader/workers','worker edu health transport']];
+function bankGenerate(n=5600,seed=20261208){let h=seed>>>0;const R=()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296};const pick=a=>a[R()*a.length|0];
+  const ideasOf=s=>s.split(';').map(x=>x.split('/').map(y=>y.trim().toLowerCase()).filter(Boolean));const wordsOf=s=>(s||'').split(',').filter(Boolean).map(x=>{const [p,e]=x.split('=');return {p,e}});
+  const out=new Map();let guard=0;
+  while(out.size<n&&guard++<n*12){const S=pick(G_SUBJ);const tags=S[4].split(' ');const acts=G_ACT.filter(a=>a[5].split(' ').some(t=>tags.includes(t)));if(!acts.length)continue;const A=pick(acts);
+    let tense=pick(['perf','perf','fut','fut','prog','neg','neva']);if(tense==='neg'&&/^go /.test(A[0]))tense='neva';if(tense==='prog'&&/^(win|lose|arrest|catch|recover|free|jail|adjourn|sign|cancel|sack|remove|rescue|release)\b/.test(A[0]))tense='perf';const pl=S[2];
+    const P={perf:'don',fut:'go',prog:'dey',neg:'no',neva:'neva'}[tense];
+    const E={perf:`${pl?'have':'has'} ${A[2]}`,fut:`will ${A[1]}`,prog:`${pl?'are':'is'} ${A[3]}`,neg:`did not ${A[1]}`,neva:`${pl?'have':'has'} not yet ${A[2]}`}[tense];
+    let ideas=[...ideasOf(S[3]),...ideasOf(A[4])];let words=[...wordsOf(S[5]),...wordsOf(A[6])];
+    if(tense==='neg'||tense==='neva')ideas.push(['not','no','never','did not',"didn't",'yet','failed','refused']);
+    if(tense==='fut')ideas.push(['will','going to','plan','plans','soon','set to','would']);
+    let p=`${S[0]} ${P} ${A[0]}`,e=`${S[1]} ${E}`;const shape=R();
+    if(shape>.3){const pl2=R()<.6&&!/^japa/.test(A[0])?pick(G_PLACE):null;const tl=G_TIME[tense].length&&R()<.55?pick(G_TIME[tense]):null;
+      if(pl2){p+=` for ${pl2}`;e+=` in ${pl2}`;ideas.push(ideasOf(pl2.toLowerCase().replace(' city',''))[0])}
+      if(tl){p+=` ${tl[0]}`;e+=` ${tl[1]}`;ideas.push(ideasOf(tl[2])[0])}}
+    const hard=shape>.8;if(hard&&!/ for /.test(p)&&!/^japa/.test(A[0])){const pl3=pick(G_PLACE);p+=` for ${pl3}`;e+=` in ${pl3}`;ideas.push(ideasOf(pl3.toLowerCase().replace(' city',''))[0])}
+    let hasWhy=false;if(shape>.62){const whys=G_WHY.filter(w=>w[3].split(' ').some(t=>tags.includes(t)));if(whys.length&&R()<.65){const W=pick(whys);hasWhy=true;p+=` ${W[0]}`;e+=` ${W[1]}`;ideas.push(...ideasOf(W[2]));words.push(...wordsOf(W[4]))}
+      else{const reps=G_REP.filter(r=>r[3]==='*'||r[3].split(' ').some(t=>tags.includes(t)));const Rp=pick(reps);p=`${Rp[0]} tok sey ${p[0].toLowerCase()+p.slice(1)}`;e=`${Rp[1]} said that ${e[0].toLowerCase()+e.slice(1)}`.replace(' that the Super',' that the Super');ideas.unshift(...ideasOf(Rp[2]));ideas.push(['said','says','say','told','claimed','reported','stated']);words.push({p:'tok sey',e:'said that'})}}
+    if(hard){const T=pick(G_TAIL.filter(t=>!(hasWhy&&/reason/.test(t[1]))));p+=T[0];e+=T[1];ideas.push(...ideasOf(T[2]));words.push(...wordsOf(T[4]))}
+    p+='.';e+='.';if(out.has(p))continue;
+    words=words.filter((w,i,a)=>a.findIndex(x=>x.p===w.p)===i);
+    out.set(p,{t:p,key:{en:e,ideas,words}})}
+  return [...out.values()]}
+
+const BANK=(()=>{const hand=BANK_RAW.split('\n').map(parseBankLine).filter(Boolean);const all=[...hand,...PR_SENTS,...bankGenerate()];const seen=new Set();return all.filter(x=>!seen.has(x.t)&&seen.add(x.t))})();
+function practiceFor(){const used=new Set(G.usedTexts||[]);const D=ACT();const old=new Set(store.seenS||[]);
+  let c=BANK.filter(x=>!used.has(x.t)&&!old.has(sig(x.t))&&sentScore(x.t,D,used)>=0);if(!c.length){store.seenS=[];c=BANK.filter(x=>!used.has(x.t)&&sentScore(x.t,D,used)>=0)}if(!c.length)c=BANK.filter(x=>!used.has(x.t));if(!c.length)c=BANK;
+  const x=c[Math.random()*c.length|0];(G.usedTexts=G.usedTexts||[]).push(x.t);store.seenS=[...(store.seenS||[]),sig(x.t)].slice(-4000);save();
+  return {text:x.t,title:'',url:'https://www.bbc.com/pidgin',live:false,key:x.key}}
 const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 /* ---------- passages ---------- */
-async function fetchPassage(){const pp=takePool();if(pp)return pp;if(G.live){if(!G.urls.length&&!G.triedList){G.triedList=true;try{G.urls=await articleList()}catch(e){}}let tries=0;while(G.urls.length&&tries<6){const url=G.urls.shift();tries++;try{const p=passageFrom(await grab(url),1);if(p&&sentScore(p.text,ACT(),new Set())>=0)return {...p,url,live:true}}catch(e){}}}
+async function fetchPassage(){return practiceFor();const pp=takePool();if(pp)return pp;if(G.live){if(!G.urls.length&&!G.triedList){G.triedList=true;try{G.urls=await articleList()}catch(e){}}let tries=0;while(G.urls.length&&tries<6){const url=G.urls.shift();tries++;try{const p=passageFrom(await grab(url),1);if(p&&sentScore(p.text,ACT(),new Set())>=0)return {...p,url,live:true}}catch(e){}}}
   const pr=practiceFor();save();return pr}
 async function makeRound(){const p=await fetchPassage();p.an=await analyze(p.text,p.key);p.limit=timeFor(p.text);return p}
 function prefetch(){while(G.queue.length<3)G.queue.push(makeRound())}
 
 /* ---------- scoring ---------- */
-function matchAlt(alt,A){const ws=String(alt).split(/[\s\-\/]+/).map(w=>norm(w)).filter(w=>w&&!STOP.has(w));if(!ws.length)return false;return ws.every(w=>hitW(w,A))}
+function matchAlt(alt,A){const all=String(alt).split(/[\s\-\/]+/).map(w=>norm(w)).filter(Boolean);const ws=all.filter(w=>!STOP.has(w));if(!ws.length)return all.length>0&&all.every(r=>(A.raw||[]).includes(r));return ws.every(w=>hitW(w,A))}
 function gradeOne(c,ans){const A=info(ans);const D=ACT();let cs;
   if(c.an.key)cs=c.an.key.ideas.map((alts,i)=>({w:alts[0],wt:(c.an.key.w&&c.an.key.w[i])||2,ok:alts.some(a=>matchAlt(a,A))}));
   else cs=c.an.concepts.map(w=>({w,wt:1,ok:hitW(w,A)}));
   const tw=cs.reduce((a,x)=>a+x.wt,0);const pct=tw?cs.filter(x=>x.ok).reduce((a,x)=>a+x.wt,0)/tw:0;
-  const meaning=Math.round(60*Math.pow(Math.min(1,pct/(c.an.key?D.full:D.full*.95)),1.3));
+  let meaning=Math.round(60*Math.pow(Math.min(1,pct/(c.an.key?D.full:D.full*.95)),1.3));
+  /* getting the yes/no wrong flips the meaning: halve the score */
+  const isNeg=a=>a.includes('not')&&(a.includes('never')||a.includes('no'));const negIdx=c.an.key?c.an.key.ideas.findIndex(isNeg):-1;
+  const saysNot=/\b(not|never|didn'?t|don'?t|doesn'?t|won'?t|wasn'?t|weren'?t|isn'?t|aren'?t|hasn'?t|haven'?t|no longer|failed to|refused to)\b|n't\b/i.test(ans);
+  if(negIdx>=0&&!cs[negIdx].ok)meaning=Math.round(meaning*.5);else if(c.an.key&&negIdx<0&&saysNot&&!/\b(no one|nobody|nothing|none)\b/i.test(ans))meaning=Math.round(meaning*.6);
   const gems=meaning>=10?c.an.gems.filter(g=>String(g.english).split(/\s*(?:\/|,|;|\bor\b)\s*/).some(a=>matchAlt(a,A))||(LEX[norm(g.pidgin)]&&judge(g.pidgin,A).st==='ok')).map(g=>g.pidgin):[];
   const lit=new Set();for(const raw of c.text.split(/\s+/)){const k=norm(coreOf(raw));if(!k)continue;lit.add(stemW(k));(LEX[k]||[]).slice(0,1).forEach(o=>lit.add(stemW(o)))}
   const aw=(ans.match(/[\p{L}']+/gu)||[]).map(w=>norm(w)).filter(w=>w&&!STOP.has(w));const novel=aw.length?aw.filter(w=>!lit.has(stemW(w))).length/aw.length:0;
@@ -842,7 +1091,7 @@ function gradeOne(c,ans){const A=info(ans);const D=ACT();let cs;
   const gemPts=c.an.gems.filter(g=>gems.includes(g.pidgin)).reduce((a,g)=>a+g.pts,0);
   return {meaning,gems,gemPts,own_words:own,feedback,concepts:cs}}
 async function gradeAll(c,answers){return answers.map(a=>gradeOne(c,a))}
-window.__grade={gradeOne,analyze,PR:PR_SENTS,setAct,info,hitW,matchAlt};
+window.__grade={gradeOne,analyze,PR:PR_SENTS,setAct,info,hitW,matchAlt,BANK,sentScore,DIFFS,bankGenerate};
 const rank=m=>m>=50?'Absolute Legend':m>=38?'Sharp Pesin':m>=25?'Proper Sound':m>=12?'Small Small':'Wahala, Mate';
 
 function renderScores(active=-1){scoresEl.innerHTML=G.players.map((p,i)=>`<span class="chip ${i===active?'on':''}"><i class="dot" style="background:${color(i)}"></i>${esc(p.name)} · <b data-sc="${i}">${p.score}</b>${p.streak>=2?`<em class="fire" title="streak">×${p.streak}</em>`:''}</span>`).join('')}
@@ -1024,8 +1273,7 @@ function lobby(){ON.screen='lobby';unplay();renderDuoScores();const isHost=ON.ho
   app.querySelectorAll('.mode[data-d]').forEach(b=>b.onclick=()=>{G.diff=b.dataset.d;store.diff=G.diff;save();lobby()});
   const go=app.querySelector('#go');if(go)go.onclick=startOnline}
 async function startOnline(){haptic();const b=app.querySelector('#go');if(b){b.disabled=true;b.textContent='Loading tori…'}
-  await warmPool();if(POOL.length<10){poolP=null;await warmPool()}
-  setAct(G.diff);G.usedTexts=[];const ps=[];for(let i=0;i<10;i++){const x=takePool()||practiceFor();ps.push({text:x.text,title:x.title,url:x.url,key:x.key||null})}
+  setAct(G.diff);G.usedTexts=[];const ps=[];for(let i=0;i<10;i++){const x=practiceFor();ps.push({text:x.text,title:x.title,url:x.url,key:x.key||null})}
   save();osend({t:'start',passages:ps,diff:G.diff})}
 function leave(){ON.bye=true;try{ON.ws&&ON.ws.close()}catch(e){}sessionStorage.removeItem('ps-pid-'+ON.code);banner('');history.replaceState(null,'',location.pathname);home()}
 
@@ -1035,7 +1283,7 @@ function askOnline(){ON.screen='ask';const c=ON.cur,f=opp()||{name:'Mate',id:''}
   <div class="vs"><div class="side" style="border-color:var(--p1)"><b>You</b><span>${st(ON.pid).score}</span><em id="st-me">${ON.answered?'locked in':'your shot'}</em></div><div class="side" style="border-color:var(--p2)"><b>${esc(f.name)}</b><span>${st(f.id).score}</span><em id="st-op" class="${ON.locked.has(f.id)?'lk':''}">${ON.locked.has(f.id)?'locked in':'thinking…'}</em></div></div>
   <div class="atop"><div class="arow"><span class="day">Day ${ON.round+1}/${ON.of} · ${esc(STOPS[ON.round%STOPS.length])}</span>${budgetChip(!!c.an.key)}</div>
    <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">+10</span></div></div>
-  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}${ACT().taps?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
+  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${ACT().taps?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
   <div id="inbox"></div></section>`;
   const fit=()=>{const ap=app.querySelector('#apass'),pt=app.querySelector('#ptext');if(!ap)return;let fz=20;pt.style.fontSize=fz+'px';while(ap.scrollHeight>ap.clientHeight&&fz>14){fz--;pt.style.fontSize=fz+'px'}};
   const ring=app.querySelector('#ring'),secs=app.querySelector('#secs'),spd=app.querySelector('#spd');const inbox=app.querySelector('#inbox');
@@ -1067,7 +1315,7 @@ async function onReveal(m){refreshBudget();ON.screen='reveal';clearInterval(time
     return {id,name,a,r,total,parts:[['Meaning',r.meaning],['Pigeons',gemPts],['Own words',own],['Speed',speed],['Streak',streak],['Hints',hint]]}});
   await cine(rows.map(x=>({label:x.id===ON.pid?'Your shot':`${x.name}'s shot`,hits:x.r.gems.length,total:c.an.gems.length})));
   renderDuoScores();const [A,B]=rows;const win=!B?'':A.total===B.total?'Round draw':A.total>B.total?'You take the day!':`${B.name} takes the day`;
-  const link=`<a class="src" href="${esc(c.url)}" target="_blank" rel="noopener">${c.live?'Read di full tori on BBC Pidgin ↗':'Visit BBC Pidgin ↗'}</a>`;
+  const link=`<a class="src" href="${esc(c.url)}" target="_blank" rel="noopener">Real Pidgin news: BBC News Pidgin ↗</a>`;
   app.innerHTML=`<section class="card"><div class="band"></div><div class="meta"><span>Day ${ON.round+1} · ${esc(STOPS[ON.round%STOPS.length])}</span><span>${esc(win)}</span></div>
   <div class="duo">${rows.map((x,k)=>`<div class="pcol" style="border-color:${color(k)}"><div class="phead"><b style="color:${color(k)}">${esc(x.name)}</b><span class="pts" data-to="${x.total}">+0</span></div>
     <span class="rank">${esc(rank(x.r.meaning))}</span>${scene(c.an.gems.length,'d'+k)}
@@ -1134,10 +1382,10 @@ async function cine(list){if(!(window.W3D&&W3D.ok))return;unplay();document.body
   try{for(const x of list){hud(x.label);await new Promise(r=>setTimeout(r,800));await W3D.sequence({hits:x.hits,total:x.total,hud,cheer:x.hits?pick(CHEER):pick(MISS),bang,haptic})}}
   finally{removeEventListener('pointerdown',sk);tip.remove();document.body.classList.remove('cine');if(hudEl)hudEl.innerHTML=''}}
 /* ---------- screens ---------- */
-function home(){unplay();refreshBudget();warmPool();try{FX.splash(14)}catch(e){}scoresEl.innerHTML='';const best=store.best||0;
+function home(){unplay();refreshBudget();try{FX.splash(14)}catch(e){}scoresEl.innerHTML='';const best=store.best||0;
   app.innerHTML=`<section class="card hero"><div class="band"></div>
   <h2>The lads are on tour. Time to learn di lingo.</h2>
-  <p style="margin:0">Two lads from the UK have touched down in Lagos, and their mates Tunde and Kwame are testing them on real BBC News Pidgin stories. Say what each bit means in your own English. Tunde and Kwame throw up the pigeons, and every Pidgin word you crack, the lads bag one.</p>
+  <p style="margin:0">Two lads from the UK have touched down in Lagos, and their mates Tunde and Kwame are testing them on thousands of Pidgin news sentences. Say what each bit means in your own English. Tunde and Kwame throw up the pigeons, and every Pidgin word you crack, the lads bag one.</p>
   <div class="modes" role="group" aria-label="Players">
     <button class="mode" data-m="1" aria-pressed="${G.mode===1}">Solo<span>10 rounds${best?`, best ${best}`:', set a best score'}</span></button>
     <button class="mode" data-m="2" aria-pressed="${G.mode===2}">2 players<span>Pass the phone, same tori, 10 rounds</span></button>
@@ -1160,11 +1408,7 @@ function home(){unplay();refreshBudget();warmPool();try{FX.splash(14)}catch(e){}
 
 async function start(){setAct(G.diff);try{FX.splash(34)}catch(e){}G.names=[0,1].map(i=>(document.getElementById('n'+i)?.value.trim()||`Player ${i+1}`));store.names=G.names;save();
   G.players=G.names.slice(0,G.mode).map(n=>({name:n,score:0,streak:0,bestStreak:0,mean:0,gems:0,gemTot:0,hintsUsed:0}));G.day5=null;G.round=0;G.queue=[];G.live=true;
-  G.usedTexts=[];G.triedList=false;G.urls=[];renderScores();loading('Loading today\'s tori from BBC Pidgin…',12);
-  await warmPool();if(!POOL.length){poolP=null;await warmPool()}
-  if(POOL.length>=2){nextRound();return}
-  await checkHelper();try{G.urls=await articleList()}catch(e){G.urls=[]}G.triedList=true;
-  if(!G.urls.length){G.live=false;return offline()}nextRound()}
+  G.usedTexts=[];G.live=false;renderScores();nextRound()}
 function offline(){app.innerHTML=`<section class="card"><div class="band"></div><h2 style="font-size:30px">BBC Pidgin no answer</h2><p>Couldn't reach BBC Pidgin. Check your connection, or set up the helper Worker so the game fetches stories itself.</p>
   <div class="row"><button class="btn" id="retry">Try again</button><button class="btn ghost" id="prac">Play practice passages</button></div></section>`;
   app.querySelector('#retry').onclick=start;app.querySelector('#prac').onclick=()=>{G.live=false;nextRound()}}
@@ -1314,7 +1558,7 @@ function ask(){setAct(G.diff);const pi=G.order[G.turn];const c=G.cur;TIME=c.limi
   app.innerHTML=`<section class="askv">
   <div class="atop"><div class="arow"><span class="day">Day ${G.round}/${ROUNDS} · ${esc(STOPS[G.round-1])}</span><span class="who" style="color:${color(pi)}">${esc(G.players[pi].name)}'s shot</span></div><div class="krow">${budgetChip(!!c.an.key)}</div>
    <div class="clock"><div class="ring"><i id="ring"></i></div><b id="secs">${TIME}</b><span id="spd">+10</span></div></div>
-  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${c.live?'':'<p class="note" style="margin:4px 0 0">Practice passage, since live BBC content didn\'t load.</p>'}${ACT().taps?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
+  <div class="apass" id="apass"><p class="pass" id="ptext">${esc(c.text)}</p>${ACT().taps?'<p class="note" style="margin:4px 0 0">Easy mode: tap an underlined word to see what it means.</p>':''}<ul class="hints" id="hints"></ul></div>
   ${ansHTML()}
   <div class="abtns">${c.an.gems.length?`<button class="btn ghost" id="hint">Ask Tunde −${HINT_COST}</button>`:''}${G.turn===0&&!G.swapped?'<button class="btn ghost" id="swap">New tori</button>':''}<button class="btn" id="sub">Pull!</button></div>
   ${kbHTML()}</section>`;
@@ -1393,7 +1637,7 @@ async function reveal(){const c=G.cur;loading('Tunde dey check una answers…',7
   await cine(G.players.map((p,i)=>({label:G.mode===2?`${p.name}'s shot`:'Your shot',hits:rows[i].r.gems.length,total:c.an.gems.length})));
   if(G.round===5)G.day5=G.players.map(p=>p.score);
   renderScores();let win='';if(G.mode===2){win=rows[0].total===rows[1].total?'Round draw':`${G.players[rows[0].total>rows[1].total?0:1].name} takes the round`}
-  const link=`<a class="src" href="${esc(c.url)}" target="_blank" rel="noopener">${c.live?'Read di full tori on BBC Pidgin ↗':'Visit BBC Pidgin ↗'}</a>`;
+  const link=`<a class="src" href="${esc(c.url)}" target="_blank" rel="noopener">Real Pidgin news: BBC News Pidgin ↗</a>`;
   app.innerHTML=`<section class="card"><div class="band"></div>
   <div class="meta"><span>Day ${G.round} · ${STOPS[G.round-1]}</span><span>${esc(win)}</span></div>
   ${c.live&&c.title?`<p class="note" style="margin:0 0 4px">From: ${esc(c.title)}</p>`:''}
